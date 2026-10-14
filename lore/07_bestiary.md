@@ -1223,7 +1223,29 @@ She dies with that. **The Heart Tree, if not yet broken in combat, begins to die
 
 ## Region 5 — The Pit of Noctheris
 
-*(Pending. Final region. The party climbs down the shaft from Mother's Hearth into the Pit — Noctheris's self-imposed prison. One boss room. One entry. Capstone: Noctheris herself, single-phase with escalating abilities as her HP falls.)*
+**Status:** Opening confrontation locked. The remainder of Noctheris's bestiary entry is pending. Final region: one boss room, one entry, Noctheris herself as capstone, single-phase with escalating abilities as her HP falls.
+
+### Noctheris — Opening Confrontation
+
+#### The Pit of Noctheris: Before the First Blow
+
+The four heroes descend the broken shaft, hand over hand. Beneath them, faint violet light reveals a circular chamber of black stone. Binding-runes cover the curved walls from floor to ceiling. At its center waits Noctheris, both wrists chained to the floor.
+
+Ro'ak lies beside her. She has left his body where she drew it down from the hall above. She knows he is dead. She knows he cannot be brought back. There is no attempt to wake him, no command for him to rise.
+
+When the party reaches the stone, she looks at them. Her voice is low.
+
+"You took my son from me."
+
+She does not shout. She does not ask why. The accusation is enough.
+
+The chains at her wrists are her own work. So are the runes surrounding them. Long before any of these mortals were born, she made this room to hide from what she had become. She could have broken its bindings then. She could have broken them at any time since.
+
+Now she does.
+
+Noctheris breaks the bindings she placed upon herself. The iron chains fall from her wrists onto the black stone. She leaves Ro'ak where he lies and turns her full attention to the four who killed him.
+
+The fight begins.
 
 ---
 

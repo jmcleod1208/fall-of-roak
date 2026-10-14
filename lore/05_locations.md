@@ -338,7 +338,7 @@ The Scandinavian-flavor far east. Coastal fjords, dark pine forests, longhalls, 
 - **Notable NPCs here:**
   - **Noctheris.** Chained. Waiting.
 - **Hooks / Why the player goes here:**
-  - **The final battle of the game.** When Ro'ak dies in Mother's Hearth above, the floor cracks. The party climbs down the shaft. The fight begins the moment their feet touch stone.
+  - **The final battle of the game.** When Ro'ak dies in Mother's Hearth above, the floor cracks. The party climbs down the shaft. Ro'ak's body lies beside Noctheris; she knows he is dead and cannot be brought back. As the party reaches the stone, she quietly accuses them: "You took my son from me." She then breaks her self-imposed bindings, and the fight begins.
 - **Secrets:**
   - **She could break the runes herself. She never has.** The chain is not a prison the Creator gave her. It is a prison she gave herself. She chose to stay because leaving means facing what she did. **This is why she has to die** — a Noctheris allowed to walk out will simply walk out again, on her own terms, on her own timing, forever. Only killing her ends her.
 

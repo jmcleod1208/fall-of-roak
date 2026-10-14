@@ -81,7 +81,7 @@ The user has established a strict numbered Q&A format. Follow it exactly.
 | `04_characters.md` | Done | 4 heroes, Ro'ak, Noctheris, the four lieutenants, Aetherion. |
 | `05_locations.md` | Done | 10 places + map summary table. Includes Captain Aerinith at Greenwatch and Ser Eadric at the Cathedral chapel east of Crownhaven. **Mother's Hearth** is Ro'ak's throne hall at the Spires summit (Region 4 capstone). **The Pit of Noctheris** is her self-imposed prison-chamber directly beneath, reached through the shaft that opens when Ro'ak falls (Region 5 final battle). |
 | `06_systems.md` | Done | Magic, faith, corruption, vessels, languages. Vessel-distinction lock is here. |
-| `07_bestiary.md` | Regions 1–4 done. Region 5 pending. | Regions 1–3 (40 creatures) plus Region 4 (18 creatures, incl. Durgan at the Cinderforge Gate and Ro'ak's capstone), all four lieutenant fights + one Creator-native dragon (Aetherion) + one Noctheris-made dragon (Vorthak). |
+| `07_bestiary.md` | Regions 1–4 done. Region 5 opening locked; remaining entry pending. | Regions 1–3 (40 creatures) plus Region 4 (18 creatures, incl. Durgan at the Cinderforge Gate and Ro'ak's capstone), all four lieutenant fights + one Creator-native dragon (Aetherion) + one Noctheris-made dragon (Vorthak). Region 5 now includes the approved opening confrontation. |
 | `08_items_artifacts.md` | **STUB — template only.** | To consolidate scattered drops: Sunstrike Longsword, Lord Commander's Sigil, Moonwhisper Long/Short Blades, Moonwhisper Circlet, Whisper-Trophy, Aetherion's throat-scale, Stone Blessings, Crown Road Wraith's letter for Runlan, soul-glass shards, black-flame ember, sealed letter to Aerinith, and others. |
 | `09_plot.md` | **STUB — template only.** | Plot is implicit in lieutenant order and bestiary; main beats, midpoint, lowest-point, branches, endings, foreshadowing need writing. |
 | `10_glossary.md` | **STUB — template only.** | Proper-noun table, vocabulary, naming conventions, forbidden names. |
@@ -103,6 +103,7 @@ The user has established a strict numbered Q&A format. Follow it exactly.
 - **Region 4 capstone = Ro'ak**, in **Mother's Hearth** at the summit of the Black Spires.
 - **When Ro'ak dies**, the Cinder-Hearth in the hall dies, the floor cracks open, and Noctheris pulls his body down through the shaft.
 - **Region 5 begins** with the party climbing carefully down that shaft, hand over hand, into **the Pit of Noctheris** — her self-imposed prison. A circular chamber of black stone with faintly violet-glowing runes scribed floor to ceiling on the curved walls. Noctheris chained by both wrists to the floor at the center. Chains and runes of her own making.
+- **Before the first blow:** Ro'ak's body lies beside Noctheris. She knows he is dead and cannot be brought back. She quietly tells the arriving party, "You took my son from me." She then deliberately breaks her self-imposed bindings, and combat begins. This opening is locked; the remaining encounter details are pending.
 - **Region 5 capstone = Noctheris**, in the Pit. **One phase.** Ability escalation across 5 HP tiers (100 / 80 / 60 / 40 / 20). All heroes present. She dies for good. No mercy path.
 - **On victory:** no cutscene. The party leaves the mountains. The region gradually restores itself. Ro'ak's army withers and dies now that he and Noctheris are both gone.
 
