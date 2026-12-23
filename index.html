@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Fall of Ro'ak</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <p class="eyebrow">Spring 500 AC · The Greenfields</p>
+        <h1>The Fall of Ro'ak</h1>
+      </div>
+      <ul class="resources" id="resources"></ul>
+    </header>
+    <div class="layout">
+      <div class="stage-wrap">
+        <canvas id="view" width="960" height="540" role="img" aria-label="Painterly view of the Homefront camp"></canvas>
+        <div class="story hidden" id="story" aria-live="polite">
+          <canvas id="story-art" width="960" height="540" aria-hidden="true"></canvas>
+          <div class="story-band">
+            <p class="story-kicker" id="story-kicker"></p>
+            <h2 id="story-title"></h2>
+            <p class="story-who" id="story-who"></p>
+            <p class="story-text" id="story-text"></p>
+            <button class="primary" id="story-next" type="button">Continue</button>
+          </div>
+        </div>
+      </div>
+      <aside class="panel" id="panel"></aside>
+    </div>
+  </div>
+  <script src="js/data.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
