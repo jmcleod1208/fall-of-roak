@@ -58,6 +58,10 @@
     if (Roak.ensureSites) Roak.ensureSites(s);
     if (!s.selectedUnit) s.selectedUnit = "van";
     if (!s.bagSlots) s.bagSlots = [];
+    if (Roak.migrateGear) {
+      s._gearMigrated = false;
+      Roak.migrateGear(s);
+    }
     if (Roak.syncBags) Roak.syncBags(s);
     if (s.selectedNode == null) s.selectedNode = "ash";
     if (s.selectedBestiary == null) s.selectedBestiary = "brigand";
@@ -128,6 +132,7 @@
     delete copy.trialBackup;
     delete copy.trialFight;
     delete copy.titleContinue;
+    delete copy._gearMigrated;
     if (copy.screen === "title") copy.screen = copy.partyAway ? "road" : "home";
     if (copy.screen === "battle" || copy.screen === "result") copy.screen = "road";
     localStorage.setItem(Roak.SAVE, JSON.stringify(copy));
@@ -250,13 +255,13 @@
 
   function gearHtml(assigning) {
     var html = "<h3>Gear</h3>";
-    html += "<p class=\"meta\">Gear can be found, made at the smithy, and worn. It cannot be upgraded. Each person may wear one weapon and one piece of armor.</p>";
+    html += "<p class=\"meta\">Gear can be found, made at the smithy, and worn. It cannot be upgraded. Each person wears the Classic slots: head, neck, shoulders, back, chest, shirt, tabard, wrists, hands, waist, legs, feet, two rings, two trinkets, main hand, off hand, and ranged.</p>";
     if (Roak.built(state, "smith") && !assigning) {
       html += "<div class=\"build-list\">";
       Roak.gear.forEach(function (piece) {
         if (!piece.craft) return;
         if (piece.after && state.cleared.indexOf(piece.after) === -1) return;
-        html += "<button data-action=\"craft\" data-gear=\"" + piece.id + "\" " + (!Roak.canAfford(state, piece.craft) ? "disabled" : "") + ">Make " + esc(piece.name) + "<span class=\"meta\">" + esc(piece.slot || "weapon") + " · +" + piece.atk + " attack, +" + piece.def + " defense · " + esc(costText(piece.craft)) + "</span></button>";
+        html += "<button data-action=\"craft\" data-gear=\"" + piece.id + "\" " + (!Roak.canAfford(state, piece.craft) ? "disabled" : "") + ">Make " + esc(piece.name) + "<span class=\"meta\">" + esc(Roak.slotLabel ? Roak.slotLabel(piece.slot) : piece.slot) + " · " + esc(statLine(piece)) + " · " + esc(costText(piece.craft)) + "</span></button>";
       });
       html += "</div>";
     }
@@ -265,6 +270,19 @@
     html += "<button data-action=\"goto\" data-screen=\"character\">Open company</button>";
     html += "</div>";
     return html;
+  }
+
+  function statLine(def) {
+    var bits = [];
+    if (!def) return "";
+    if (def.atk) bits.push("+" + def.atk + " attack");
+    if (def.def) bits.push("+" + def.def + " defense");
+    if (def.str) bits.push("+" + def.str + " Strength");
+    if (def.agi) bits.push("+" + def.agi + " Agility");
+    if (def.sta) bits.push("+" + def.sta + " Stamina");
+    if (def.int) bits.push("+" + def.int + " Intellect");
+    if (def.spi) bits.push("+" + def.spi + " Spirit");
+    return bits.join(", ");
   }
 
   function skillText(skill) {
@@ -291,22 +309,33 @@
     if (!entry) return "";
     html = "";
     if (entry.kind === "gear") {
-      def = Roak.gearDef(entry.id) || { name: entry.id, slot: "weapon", atk: 0, def: 0, tier: "early" };
+      def = Roak.gearDef(entry.id) || { name: entry.id, slot: "mainhand", atk: 0, def: 0, tier: "early" };
       html += "<p class=\"tip-name tier-" + esc(def.tier || "early") + "\">" + esc(def.name) + "</p>";
-      html += "<p class=\"tip-slot\">" + esc(def.slot === "armor" ? "Armor" : "Weapon") + "</p>";
+      html += "<p class=\"tip-slot\">" + esc(Roak.slotLabel ? Roak.slotLabel(def.slot) : def.slot) + "</p>";
       if (def.atk) html += "<p>+" + def.atk + " Attack</p>";
       if (def.def) html += "<p>+" + def.def + " Defense</p>";
+      if (def.str) html += "<p>+" + def.str + " Strength</p>";
+      if (def.agi) html += "<p>+" + def.agi + " Agility</p>";
+      if (def.sta) html += "<p>+" + def.sta + " Stamina</p>";
+      if (def.int) html += "<p>+" + def.int + " Intellect</p>";
+      if (def.spi) html += "<p>+" + def.spi + " Spirit</p>";
       if (skillText(def.skill)) html += "<p class=\"tip-skill\">" + esc(skillText(def.skill)) + "</p>";
       html += "<p class=\"tip-note\">Gear can be found or made. It cannot be upgraded.</p>";
       if (compareUnit) {
         sheet = Roak.unitSheet(state, compareUnit);
-        worn = sheet && (def.slot === "armor" ? sheet.armor : sheet.weapon);
+        worn = sheet && sheet.slots ? sheet.slots[Roak.choosePaperSlot ? Roak.choosePaperSlot(state, compareUnit, entry.id) : def.slot] : null;
+        if (!worn && sheet) worn = def.slot === "chest" || def.slot === "back" ? sheet.armor : sheet.weapon;
         if (worn && worn.uid !== entry.uid) {
           wornDef = Roak.gearDef(worn.id) || { name: worn.id, atk: 0, def: 0 };
           html += "<div class=\"tip-compare\"><p class=\"tip-equipped\">Currently equipped</p>";
           html += "<p class=\"tip-name tier-" + esc(wornDef.tier || "early") + "\">" + esc(wornDef.name) + "</p>";
           if (wornDef.atk) html += "<p>+" + wornDef.atk + " Attack</p>";
           if (wornDef.def) html += "<p>+" + wornDef.def + " Defense</p>";
+          if (wornDef.str) html += "<p>+" + wornDef.str + " Strength</p>";
+          if (wornDef.agi) html += "<p>+" + wornDef.agi + " Agility</p>";
+          if (wornDef.sta) html += "<p>+" + wornDef.sta + " Stamina</p>";
+          if (wornDef.int) html += "<p>+" + wornDef.int + " Intellect</p>";
+          if (wornDef.spi) html += "<p>+" + wornDef.spi + " Spirit</p>";
           if (skillText(wornDef.skill)) html += "<p class=\"tip-skill\">" + esc(skillText(wornDef.skill)) + "</p>";
           html += "</div>";
         }
@@ -344,7 +373,9 @@
     Roak.syncBags(state);
     slots = state.bagSlots;
     html += onboardHtml("bags");
-    html += "<h2>Company pack</h2>";
+    html += "<h2>Company</h2>";
+    html += sheetStatsHtml(Roak.unitSheet(state, state.selectedUnit) || Roak.unitSheet(state, "van"));
+    html += "<h3>Bags</h3>";
     html += "<p class=\"lede\">The party's bags. Hover a slot for the item. Drag gear onto a character slot, or right-click to equip the selected person.</p>";
     html += "<div class=\"bag-grid\" id=\"bag-grid\">";
     for (i = 0; i < slots.length; i++) {
@@ -361,10 +392,11 @@
   function eqSlotHtml(slot, item) {
     var def = item ? Roak.gearDef(item.id) : null;
     var icon = item && Roak.itemIcon ? Roak.itemIcon({ kind: "gear", id: item.id }) : "";
-    var label = slot === "armor" ? "Armor" : "Main hand";
+    var empty = Roak.slotIcon ? Roak.slotIcon(slot) : "";
+    var label = Roak.slotLabel ? Roak.slotLabel(slot) : slot;
     return "<button type=\"button\" class=\"eq-slot eq-" + slot + (item ? " filled" : "") + "\" data-equip-slot=\"" + slot + "\" aria-label=\"" +
       esc(item ? def.name : "Empty " + label + " slot") + "\">" +
-      (icon ? "<img src=\"" + icon + "\" alt=\"\">" : "<span class=\"eq-empty\">" + label + "</span>") +
+      (icon ? "<img src=\"" + icon + "\" alt=\"\">" : (empty ? "<img class=\"eq-empty-art\" src=\"" + empty + "\" alt=\"\">" : "<span class=\"eq-empty\">" + label + "</span>")) +
       "</button>";
   }
 
@@ -372,9 +404,8 @@
     var sheet = Roak.unitSheet(state, state.selectedUnit) || Roak.unitSheet(state, "van");
     var roster = Roak.partyUnits(state);
     var html = "";
-    var i, h, unit;
+    var i, h;
     if (!sheet) return "";
-    unit = sheet.unit;
     html += "<div class=\"party-pick\">";
     for (i = 0; i < roster.length; i++) {
       h = roster[i];
@@ -383,19 +414,36 @@
         "<span>" + esc(h.name.split(" ")[0]) + "</span></button>";
     }
     html += "</div>";
-    html += "<div class=\"doll-name\"><p class=\"eyebrow-card\">Character</p><h2>" + esc(unit.name) + "</h2><p>" + esc(unit.role) + "</p></div>";
-    html += eqSlotHtml("armor", sheet.armor);
-    html += eqSlotHtml("weapon", sheet.weapon);
+    (Roak.PAPER_SLOTS || ["chest", "mainhand"]).forEach(function (slot) {
+      html += eqSlotHtml(slot, sheet.slots && sheet.slots[slot]);
+    });
     html += "<div class=\"doll-stats\">";
+    html += "<p><span>Str</span><strong>" + sheet.str + "</strong></p>";
+    html += "<p><span>Agi</span><strong>" + sheet.agi + "</strong></p>";
+    html += "<p><span>Sta</span><strong>" + sheet.sta + "</strong></p>";
+    html += "<p><span>Int</span><strong>" + sheet.int + "</strong></p>";
+    html += "<p><span>Spi</span><strong>" + sheet.spi + "</strong></p>";
+    html += "</div>";
+    return html;
+  }
+
+  function sheetStatsHtml(sheet) {
+    var html = "";
+    if (!sheet) return "";
+    html += "<div class=\"sheet-stats\">";
     html += "<p class=\"eyebrow-card\">Character stats</p>";
+    html += "<p><span>Strength</span><strong>" + sheet.str + "</strong></p>";
+    html += "<p><span>Agility</span><strong>" + sheet.agi + "</strong></p>";
+    html += "<p><span>Stamina</span><strong>" + sheet.sta + "</strong></p>";
+    html += "<p><span>Intellect</span><strong>" + sheet.int + "</strong></p>";
+    html += "<p><span>Spirit</span><strong>" + sheet.spi + "</strong></p>";
     html += "<p><span>Health</span><strong>" + sheet.hp + "</strong></p>";
     html += "<p><span>Attack</span><strong>" + sheet.atk + "</strong></p>";
     html += "<p><span>Defense</span><strong>" + sheet.def + "</strong></p>";
     html += "<p><span>Speed</span><strong>" + sheet.spd + "</strong></p>";
     html += "<p><span>Critical strike</span><strong>" + Math.round(sheet.crit * 100) + "%</strong></p>";
     if (sheet.heal) html += "<p><span>Mending</span><strong>" + sheet.heal + "</strong></p>";
-    html += "<p class=\"meta\">" + esc(unit.kit) + "</p>";
-    html += "<p class=\"meta\">Drag a weapon or armor from the bags onto the matching slot. Right-click a worn piece to put it back in the pack.</p>";
+    html += "<p class=\"meta\">Stamina adds health. Strength or Agility adds attack. Agility adds defense and critical strike. Intellect and Spirit strengthen mending.</p>";
     html += "</div>";
     return html;
   }
@@ -486,6 +534,7 @@
       html += "<button data-action=\"dispatch\" " + (!n || state.caravan ? "disabled" : "") + ">Send bandages by caravan" + (n ? " (" + n + ")" : "") + "</button>";
       if (state.caravan) html += "<p>Caravan on the road. <span data-timer=\"caravan\">" + secsUntil(state.caravan.arrivesAt) + "</span></p>";
       else html += "<p class=\"meta\">Early on, a caravan takes about one minute. The farther east the company marches, the longer the cart takes. Nothing attacks it.</p>";
+      html += gearHtml(false);
     }
     html += chronicleHtml();
     html += "<p class=\"note\">The four heroes stay fixed. Followers can be killed. Gear can be looted or made, and it cannot be upgraded. The road runs from Fernfield to the Pit.</p>";
@@ -710,14 +759,14 @@
       h = roster[i];
       held = Roak.heldLoadout(state, h.id);
       gearName = ((held.weapon && (Roak.gearDef(held.weapon.id) || {}).name) || "No weapon") + " · " +
-        ((held.armor && (Roak.gearDef(held.armor.id) || {}).name) || "No armor");
+        ((held.armor && (Roak.gearDef(held.armor.id) || {}).name) || "No chest");
       html += "<button data-action=\"unit\" data-unit=\"" + h.id + "\" class=\"unit-card" + (state.selectedUnit === h.id ? " on" : "") + "\" aria-pressed=\"" + (state.selectedUnit === h.id) + "\">" +
         (h.follower ? "<img src=\"" + (Roak.followerThumb ? Roak.followerThumb() : "art/cutouts/follower.jpg?v=6") + "\" alt=\"\">" : "<img src=\"art/portraits/" + h.id + ".jpg?v=13\" alt=\"\">") +
         "<span class=\"copy\">" + esc(h.name) + " · " + esc(h.role) + "<span class=\"meta\">" + esc(h.kit) + " · " + esc(gearName) + "</span></span></button>";
     }
     html += "</div>";
     html += "<h3>Gear</h3>";
-    html += "<p class=\"meta\">Dress the company on the character sheet. Drag gear from the bags onto a weapon or armor slot.</p>";
+    html += "<p class=\"meta\">Dress the company on the character sheet. Drag gear from the bags onto the matching slot.</p>";
     html += "<div class=\"stack\"><button data-action=\"goto\" data-screen=\"character\">Open company</button></div>";
     html += "<h3>Formation</h3>" + formationHtml();
     html += "<h3 class=\"section-title\">Across the road</h3><div class=\"foe-preview\">";
@@ -938,7 +987,7 @@
     if (state.onboard[where]) return "";
     if (where === "home") text = "Homefront first. Click a plot, raise the hearth hall, then send the company east. Hartwick opens once that hearth stands. Caravans bring road spoils home.";
     else if (where === "road") text = "Open a stop on the road. Take them west to east. Most are fights. Greenwatch is a reception. Open the same stop again to close it. Set the company before a fight.";
-    else if (where === "bags" || where === "character") text = "Company opens the character sheet and the bags together. Hover an item for its record. Drag gear onto the matching slot, or right-click to equip the selected person. Right-click a worn piece to put it back.";
+    else if (where === "bags" || where === "character") text = "Company opens the character sheet and the bags together. The sheet uses the Classic slots. Hover an item for its stats. Drag gear onto the matching slot, or right-click to equip the selected person. Right-click a worn piece to put it back.";
     else text = "Place Van in front, Vallen where the line is thin, and Runlan and Calypsa behind. Pack a revive bandage if you have one. Then the fight resolves without orders.";
     return "<div class=\"onboard\"><p>" + text + "</p><button class=\"tiny\" data-action=\"onboard\" data-where=\"" + where + "\">Understood</button></div>";
   }
@@ -1025,13 +1074,14 @@
     beat = Roak.story[state.story.id];
     line = beat.lines[state.story.line] || beat.lines[0];
     storyEl.classList.remove("hidden");
-    if (lastStoryKey === state.story.id + ":" + state.story.line) return;
-    lastStoryKey = state.story.id + ":" + state.story.line;
-    storyKicker.textContent = beat.kicker;
-    storyTitle.textContent = beat.title;
-    storyWho.textContent = line.who || "";
-    storyText.textContent = line.text;
-    storyNext.textContent = state.story.line >= beat.lines.length - 1 ? "Close" : "Continue";
+    if (lastStoryKey !== state.story.id + ":" + state.story.line) {
+      lastStoryKey = state.story.id + ":" + state.story.line;
+      storyKicker.textContent = beat.kicker;
+      storyTitle.textContent = beat.title;
+      storyWho.textContent = line.who || "";
+      storyText.textContent = line.text;
+      storyNext.textContent = state.story.line >= beat.lines.length - 1 ? "Close" : "Continue";
+    }
     if (storyArt.width !== Roak.W || storyArt.height !== Roak.H) {
       storyArt.width = Roak.W;
       storyArt.height = Roak.H;
@@ -1381,8 +1431,9 @@
     if (itemDrag.from.type === "bag") return bagEntryAt(itemDrag.from.index);
     sheet = Roak.unitSheet(state, state.selectedUnit);
     if (!sheet) return null;
-    if (itemDrag.from.slot === "armor" && sheet.armor) return { kind: "gear", uid: sheet.armor.uid, id: sheet.armor.id };
-    if (itemDrag.from.slot === "weapon" && sheet.weapon) return { kind: "gear", uid: sheet.weapon.uid, id: sheet.weapon.id };
+    if (sheet.slots && sheet.slots[itemDrag.from.slot]) {
+      return { kind: "gear", uid: sheet.slots[itemDrag.from.slot].uid, id: sheet.slots[itemDrag.from.slot].id };
+    }
     return null;
   }
 
@@ -1423,8 +1474,8 @@
     var def;
     if (!itemDrag.from || !entry || entry.kind !== "gear") return false;
     def = Roak.gearDef(entry.id);
-    if (!def || (def.slot || "weapon") !== slot) return false;
-    if (itemDrag.from.type === "bag") return Roak.equipFromBag(state, itemDrag.from.index, state.selectedUnit);
+    if (!def || !(Roak.slotAccepts ? Roak.slotAccepts(def.slot, slot) : (def.slot || "mainhand") === slot)) return false;
+    if (itemDrag.from.type === "bag") return Roak.equipFromBag(state, itemDrag.from.index, state.selectedUnit, slot);
     if (itemDrag.from.type === "equip" && itemDrag.from.slot === slot) return true;
     return false;
   }
@@ -1456,8 +1507,7 @@
     if (slot.type === "bag") return bagEntryAt(slot.index);
     sheet = Roak.unitSheet(state, state.selectedUnit);
     if (!sheet) return null;
-    if (slot.slot === "armor" && sheet.armor) return { kind: "gear", uid: sheet.armor.uid, id: sheet.armor.id };
-    if (slot.slot === "weapon" && sheet.weapon) return { kind: "gear", uid: sheet.weapon.uid, id: sheet.weapon.id };
+    if (sheet.slots && sheet.slots[slot.slot]) return { kind: "gear", uid: sheet.slots[slot.slot].uid, id: sheet.slots[slot.slot].id };
     return null;
   }
 

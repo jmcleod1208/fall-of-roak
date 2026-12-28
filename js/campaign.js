@@ -19,6 +19,11 @@
     atk: 22,
     def: 5,
     spd: 14,
+    str: 11,
+    agi: 18,
+    sta: 11,
+    int: 8,
+    spi: 10,
     aimed: true,
     healPower: 0,
     after: "greenwatch"
@@ -76,7 +81,7 @@
     story: "Past Greenwatch the Closed Path is no longer held by living sentinels. Fallen elf wardens walk it now, too smooth, eyes with no white left.",
     win: "The Closed Path is open. Deeper in, the songbirds have already gone.",
     loot: { timber: 5, wheat: 3, iron: 3, bandages: 2 },
-    gear: "moonblade",
+    gear: ["moonblade", "leafcirclet"],
     relics: ["grovetoken"],
     enemies: [
       { kind: "warden", name: "Fallen elf warden", col: 0, row: 0, hp: 240, atk: 26, def: 7, spd: 13 },
@@ -96,7 +101,7 @@
     story: "A small figure of woven thorn and pale leaf stands in the hollow. It laughs, almost like a child. Calypsa already knows what it is.",
     win: "The Briarchild is gone. The hollow is quiet. A few ordinary wildflower seeds lie in the moss.",
     loot: { timber: 6, wheat: 4, iron: 3, bandages: 2 },
-    gear: "heartwood",
+    gear: ["heartwood", "heartcloak", "heartcharm"],
     enemies: [
       { kind: "briar", name: "The Briarchild", col: 1, row: 1, hp: 860, atk: 34, def: 11, spd: 16, boss: true },
       { kind: "husk", name: "Verdant husk", col: 0, row: 0, hp: 230, atk: 24, def: 7, spd: 8 },
@@ -114,7 +119,7 @@
     story: "Aetherion the Green is awake in the glade beside the Cradle. He was not turned. He was wounded in his sleep, and he woke screaming.",
     win: "Aetherion is dead. The mercy was the killing blow. Greenwatch will want the clean throat-scale.",
     loot: { timber: 6, wheat: 4, iron: 4, bandages: 2 },
-    gear: ["aetherfang", "wyrmhide"],
+    gear: ["aetherfang", "wyrmhide", "wyrmgloves"],
     relics: ["throatscale", "heartscale"],
     enemies: [
       { kind: "aetherion", name: "Aetherion the Green", col: 1, row: 1, hp: 2220, atk: 59, def: 21, spd: 12, boss: true }
@@ -131,7 +136,7 @@
     story: "The Heart Tree stands split at the center of the Cradle. Seraphiel Moonwhisper waits at its roots, hands folded, as if she dressed for this.",
     win: "Seraphiel Moonwhisper is dead at the Cradle. The second of Ro'ak's lieutenants has fallen.",
     loot: { timber: 7, wheat: 5, iron: 4, bandages: 3 },
-    gear: "moonwhisper",
+    gear: ["moonwhisper", "moonpendant", "moonring"],
     relics: ["circlet", "letter", "shortblade"],
     enemies: [
       { kind: "seraphiel", name: "Seraphiel Moonwhisper", col: 1, row: 1, hp: 1160, atk: 38, def: 12, spd: 15, boss: true },
@@ -150,7 +155,7 @@
     story: "Crownhaven is still burning. The Cathedral of the Sun rings its bells with no one at the ropes. Carrion-things and scavengers hold the broken streets.",
     win: "The company crosses Crownhaven. Van prayed at the altar. The high priest's hand was empty.",
     loot: { timber: 6, wheat: 4, iron: 4, bandages: 2 },
-    gear: "valplate",
+    gear: ["valplate", "valhelm"],
     enemies: [
       { kind: "husk", name: "Bog-drowned", col: 0, row: 1, hp: 300, atk: 28, def: 10, spd: 7 },
       { kind: "hound", name: "Carrion mawhound", col: 0, row: 3, hp: 220, atk: 26, def: 5, spd: 15 },
@@ -169,7 +174,7 @@
     story: "Two days east of Crownhaven, a half-collapsed chapel still holds a few survivors. A reaver-knight stands in the ruin beside it, sword already drawn.",
     win: "The reaver-knight is at rest, if rest is the word. Ser Eadric takes the sigil-ring and does not ask the company to stay.",
     loot: { timber: 6, wheat: 5, iron: 4, bandages: 3 },
-    gear: "reaverblade",
+    gear: ["reaverblade", "signetring"],
     relics: ["sigilring"],
     enemies: [
       { kind: "reaver", name: "Reaver-knight", col: 1, row: 1, hp: 1180, atk: 50, def: 18, spd: 9, boss: true },
@@ -187,7 +192,7 @@
     story: "The mist has returned to the Demesne. Mist-stalkers hunt the low places. Hookback elk charge anything that moves. Overhead, once, a crimson shape crosses and does not come down.",
     win: "The mist road is held. Vorthak has measured the company. He will come down for the kill farther east.",
     loot: { timber: 7, wheat: 5, iron: 4, bandages: 2 },
-    gear: "hookmail",
+    gear: ["hookmail", "hidebelt"],
     enemies: [
       { kind: "stalker", name: "Mist-stalker", col: 0, row: 0, hp: 240, atk: 27, def: 5, spd: 16 },
       { kind: "brute", name: "Hookback roamer", col: 0, row: 2, hp: 340, atk: 29, def: 11, spd: 8 },
@@ -205,6 +210,7 @@
     story: "The dead of the refugee columns walk west along the Crown Road. One of them carries a sealed letter addressed to Runlan Skye, by name.",
     win: "The column is laid down. Runlan keeps the letter. He does not read it aloud.",
     loot: { timber: 6, wheat: 5, iron: 4, bandages: 3 },
+    gear: "bonependant",
     relics: ["runlanletter"],
     enemies: [
       { kind: "husk", name: "Crown Road wraith", col: 0, row: 0, hp: 280, atk: 28, def: 7, spd: 8 },
@@ -224,7 +230,7 @@
     story: "At the end of the day the mist thins. Vorthak the Crimson Destroyer comes down. He was made by Noctheris. He is grateful for the work.",
     win: "Vorthak is dead on the open moor. The third of Ro'ak's lieutenants has fallen.",
     loot: { timber: 8, wheat: 5, iron: 5, bandages: 3 },
-    gear: ["vorthakfang", "crimsonscale"],
+    gear: ["vorthakfang", "crimsonscale", "scalegreaves"],
     relics: ["vorthakscale"],
     enemies: [
       { kind: "vorthak", name: "Vorthak the Crimson Destroyer", col: 1, row: 1, hp: 2380, atk: 62, def: 21, spd: 12, boss: true }
@@ -240,6 +246,7 @@
     story: "Winter has come to Dreadvik. Frostbitten thralls walk the shore of the Mother's Fjord. They were villagers. They were someone's.",
     win: "The fjord shore is quiet. The Black Spires stand above the cliff, and the Cinderforge gate glows at the base.",
     loot: { timber: 7, wheat: 4, iron: 5, bandages: 3 },
+    gear: ["ironboots", "ironbracers"],
     enemies: [
       { kind: "thrall", name: "Frostbitten thrall", col: 0, row: 0, hp: 340, atk: 30, def: 11, spd: 6 },
       { kind: "thrall", name: "Frostbitten thrall", col: 0, row: 2, hp: 340, atk: 30, def: 11, spd: 6 },
@@ -257,7 +264,7 @@
     story: "Durgan's constructs hold the only way into the cliff. Cinder-golems, an anvil sentinel, and the heat of forges that have not gone cold in centuries.",
     win: "The gate yard is clear. Durgan is waiting at the anvil beyond it. He has not struck first.",
     loot: { timber: 7, wheat: 4, iron: 6, bandages: 3 },
-    gear: "blacksteel",
+    gear: ["blacksteel", "ironhelm"],
     enemies: [
       { kind: "golem", name: "Cinder-golem", col: 0, row: 1, hp: 360, atk: 30, def: 13, spd: 6 },
       { kind: "golem", name: "Anvil sentinel", col: 0, row: 2, hp: 390, atk: 32, def: 14, spd: 5 },
@@ -276,7 +283,7 @@
     story: "Durgan Cinderforge looks up from his anvil. He is warm. He is glad of the company. He talks to the Lady when he thinks no one is listening.",
     win: "Durgan Cinderforge is dead at his forge. The last of Ro'ak's lieutenants has fallen.",
     loot: { timber: 8, wheat: 5, iron: 6, bandages: 3 },
-    gear: ["durganhammer", "cinderapron"],
+    gear: ["durganhammer", "cinderapron", "cindercharm"],
     relics: ["mothersiron"],
     enemies: [
       { kind: "durgan", name: "Durgan Cinderforge", col: 1, row: 1, hp: 2680, atk: 70, def: 25, spd: 9, boss: true }
@@ -292,7 +299,7 @@
     story: "A thousand steps climb the cliff, half open to the sea wind. Black-steel wardens and the host's lower halls stand between the forge and Mother's Hearth.",
     win: "The stair and the lower halls are taken. The Iron Door is ahead. Ro'ak is behind it.",
     loot: { timber: 8, wheat: 5, iron: 6, bandages: 3 },
-    gear: "wardenplate",
+    gear: ["wardenplate", "ironshoulders"],
     enemies: [
       { kind: "warden", name: "Black-steel warden", col: 0, row: 1, hp: 380, atk: 34, def: 14, spd: 9 },
       { kind: "warden", name: "Black-steel warden", col: 0, row: 2, hp: 380, atk: 34, def: 14, spd: 9 },
@@ -311,7 +318,7 @@
     story: "Ro'ak sits the black-iron throne above the fjord. The Cinder-Hearth burns green-violet. He has been looking east for two centuries.",
     win: "Ro'ak is dead in Mother's Hearth. The Cinder-Hearth dies. The floor cracks open.",
     loot: { timber: 8, wheat: 6, iron: 6, bandages: 4 },
-    gear: "roakaxe",
+    gear: ["roakaxe", "kingcirclet", "pithelm"],
     relics: ["ragorpendant", "obsidian"],
     enemies: [
       { kind: "roak", name: "Ro'ak", col: 1, row: 1, hp: 2700, atk: 66, def: 25, spd: 10, boss: true }
@@ -328,7 +335,7 @@
     story: "The four climb down the broken shaft. Noctheris waits chained at the center. Ro'ak lies beside her. She knows he cannot be brought back.",
     win: "Noctheris is dead in the Pit. The Wanting Mother is gone. The march is finished.",
     loot: { timber: 4, wheat: 4, iron: 4, bandages: 4 },
-    gear: "kingsrobe",
+    gear: ["kingsrobe", "kingcloak", "kingtabard", "blackring"],
     relics: ["brokenchain"],
     enemies: [
       { kind: "noctheris", name: "Noctheris", col: 1, row: 1, hp: 2680, atk: 64, def: 20, spd: 12, boss: true }
@@ -516,10 +523,11 @@
   };
 
   Roak.gearSlot = function (id) {
+    if (Roak.itemSlot) return Roak.itemSlot(id);
     var def = null;
     var i;
     for (i = 0; i < Roak.gear.length; i++) if (Roak.gear[i].id === id) def = Roak.gear[i];
-    return (def && def.slot) || "weapon";
+    return (def && def.slot) || "mainhand";
   };
 
   function entry(id, name, kind, region, regionName, note, boss, lore) {

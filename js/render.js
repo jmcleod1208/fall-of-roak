@@ -155,11 +155,62 @@
       r = data.data[i];
       g = data.data[i + 1];
       b = data.data[i + 2];
-      if (g >= 108 && r <= 50 && b <= 50 && g >= r + 70 && g >= b + 70) data.data[i + 3] = 0;
-      else if (data.data[i + 3] && g >= 80 && r <= 60 && b <= 60 && g >= r + 35 && g >= b + 35) data.data[i + 1] = Math.max(r, b) + 10;
+      if (g >= 108 && r <= 50 && b <= 50 && g >= r + 70 && g >= b + 70) {
+        data.data[i] = 0;
+        data.data[i + 1] = 0;
+        data.data[i + 2] = 0;
+        data.data[i + 3] = 0;
+      } else if (data.data[i + 3] && g >= 80 && r <= 60 && b <= 60 && g >= r + 35 && g >= b + 35) data.data[i + 1] = Math.max(r, b) + 10;
     }
     ctx.putImageData(data, 0, 0);
-    return shrinkCanvas(canvas, 384);
+    return defringeCanvas(shrinkCanvas(canvas, 384));
+  }
+
+  function defringeCanvas(src) {
+    var ctx, data, p, i, r, g, b, a, x, y, w, h, edge, n, alpha;
+    if (!src || !src.getContext) return src;
+    ctx = src.getContext("2d");
+    w = src.width;
+    h = src.height;
+    data = ctx.getImageData(0, 0, w, h);
+    p = data.data;
+    alpha = new Uint8Array(w * h);
+    for (i = 0; i < w * h; i++) alpha[i] = p[i * 4 + 3];
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        i = (y * w + x) * 4;
+        r = p[i];
+        g = p[i + 1];
+        b = p[i + 2];
+        a = p[i + 3];
+        if (a < 18) {
+          p[i] = 0;
+          p[i + 1] = 0;
+          p[i + 2] = 0;
+          p[i + 3] = 0;
+          continue;
+        }
+        edge = 0;
+        for (n = -1; n <= 1 && !edge; n++) {
+          if (y + n < 0 || y + n >= h) edge = 1;
+          else if (alpha[(y + n) * w + x] < 18) edge = 1;
+          else if (x > 0 && alpha[y * w + x - 1] < 18) edge = 1;
+          else if (x + 1 < w && alpha[y * w + x + 1] < 18) edge = 1;
+        }
+        if (edge && g >= 86 && r <= 78 && b <= 78 && g >= r + 28 && g >= b + 28) {
+          if (a < 236 || g >= r + 40) {
+            p[i] = 0;
+            p[i + 1] = 0;
+            p[i + 2] = 0;
+            p[i + 3] = 0;
+          } else {
+            p[i + 1] = Math.max(r, b) + 8;
+          }
+        }
+      }
+    }
+    ctx.putImageData(data, 0, 0);
+    return src;
   }
 
   function trimCanvas(src) {
@@ -208,6 +259,35 @@
       if (count >= minCount) return (canvas.height - 1 - y) / canvas.height;
     }
     return 0;
+  }
+
+  function thickestSliceY(data, w, lx, rx, minY, maxY) {
+    var x, y, i, run, sumY, bestN, bestY;
+    bestN = 0;
+    bestY = null;
+    for (x = lx; x <= rx; x++) {
+      run = 0;
+      sumY = 0;
+      for (y = minY; y <= maxY; y++) {
+        i = (y * w + x) * 4;
+        if (data[i + 3] > 24) {
+          run += 1;
+          sumY += y;
+        } else if (run) {
+          if (run > bestN) {
+            bestN = run;
+            bestY = sumY / run;
+          }
+          run = 0;
+          sumY = 0;
+        }
+      }
+      if (run > bestN) {
+        bestN = run;
+        bestY = sumY / run;
+      }
+    }
+    return bestY;
   }
 
   function measureBody(canvas) {
@@ -369,22 +449,12 @@
     spine = [];
     for (slice = 0; slice <= 8; slice++) {
       sx = minX + (bw * slice) / 8;
-      sy = 0;
-      sn = 0;
       lx = Math.max(minX, Math.round(sx - bw * 0.04));
       rx = Math.min(maxX, Math.round(sx + bw * 0.04));
-      for (x = lx; x <= rx; x++) {
-        for (y = minY; y <= maxY; y++) {
-          i = (y * w + x) * 4;
-          if (data[i + 3] > 24) {
-            sy += y;
-            sn += 1;
-          }
-        }
-      }
+      sy = thickestSliceY(data, w, lx, rx, minY, maxY);
       spine.push({
         x: (sx - minX) / bw,
-        y: sn ? ((sy / sn) - minY) / bh : 0.5
+        y: sy == null ? 0.5 : (sy - minY) / bh
       });
     }
     lx = 0;
@@ -624,6 +694,14 @@
     var jobs = [];
     var key;
     var cutKeys = [];
+    var i, piece;
+    if (Roak.gear) {
+      for (i = 0; i < Roak.gear.length; i++) {
+        piece = Roak.gear[i];
+        key = gearKey(piece.id);
+        if (!files[key]) files[key] = "art/gear/" + piece.id + ".jpg?v=77";
+      }
+    }
     for (key in files) {
       jobs.push(loadOne(key, files[key]));
       if (key.charAt(0) === "c" || key.charAt(0) === "u" || key.charAt(0) === "g" || key.charAt(0) === "b" || key.charAt(0) === "i") cutKeys.push(key);
@@ -813,94 +891,383 @@
     glow(ctx, x + 18, y + 10, 36, "rgba(126,59,44,0.7)", pulse * 0.85);
   }
 
-  function drawRoadScenery(ctx, t, regionId) {
-    var i, flap;
-    drawClouds(ctx, t, regionId === "spires" || regionId === "pit" ? "winter" : regionId);
-    if (regionId === "greenfields") {
-      drawWheatBand(ctx, t, 8, 250, 500, 4, "rgba(201,168,76,0.42)");
-      drawWheatBand(ctx, t, 710, 952, 500, 4, "rgba(201,168,76,0.42)");
-      drawDust(ctx, t, 468);
-      if (!reduced()) {
-        for (i = 0; i < 4; i++) {
-          flap = Math.sin(t * 8 + i);
-          drawBird(ctx, ((t * (22 + i * 4) + i * 180) % (Roak.W + 80)) - 40, 78 + i * 16, flap, 0.9);
-        }
+  function drawRiverFlow(ctx, t, pts, tint) {
+    var i, p, q, s, x, y, drift;
+    if (reduced() || !pts || pts.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = tint || "rgba(168,196,198,0.32)";
+    ctx.lineWidth = 1.7;
+    ctx.lineCap = "round";
+    for (i = 0; i < pts.length - 1; i++) {
+      p = pts[i];
+      q = pts[i + 1];
+      for (s = 0; s < 1; s += 0.16) {
+        drift = ((t * 0.18 + i * 0.11 + s) % 1);
+        x = p.x + (q.x - p.x) * ((s + drift * 0.16) % 1);
+        y = p.y + (q.y - p.y) * ((s + drift * 0.16) % 1);
+        ctx.globalAlpha = 0.28 + 0.18 * Math.sin(t * 1.4 + i + s * 8);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + 8, y + 2.4, x + 16, y + 0.4);
+        ctx.stroke();
       }
-    } else if (regionId === "forest") {
-      if (!reduced()) {
-        for (i = 0; i < 3; i++) {
-          flap = Math.sin(t * 7 + i);
-          drawBird(ctx, ((t * 16 + i * 220) % (Roak.W + 60)) - 30, 70 + i * 20, flap, 0.8);
-        }
-      }
-      drawSmoke(ctx, 720, 210, t);
-    } else if (regionId === "demesne") {
-      drawSmoke(ctx, 690, 118, t);
-      drawSmoke(ctx, 724, 108, t);
-      if (!reduced()) {
-        ctx.fillStyle = "rgba(216,207,186,0.10)";
-        for (i = 0; i < 8; i++) {
-          ctx.beginPath();
-          ctx.ellipse(((t * 10 + i * 120) % (Roak.W + 80)) - 40, 250 + Math.sin(t + i) * 10, 70, 16, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    } else if (regionId === "spires") {
-      drawSmoke(ctx, 612, 318, t);
-      if (!reduced()) {
-        ctx.strokeStyle = "rgba(216,207,186,0.18)";
-        ctx.lineWidth = 1.5;
-        for (i = 0; i < 6; i++) {
-          ctx.beginPath();
-          ctx.moveTo(40 + i * 30, 430 + Math.sin(t * 1.6 + i) * 3);
-          ctx.lineTo(120 + i * 30, 434 + Math.sin(t * 1.6 + i) * 3);
-          ctx.stroke();
-        }
-      }
-    } else if (regionId === "pit") {
-      drawAir(ctx, t, "pit");
     }
-    drawAir(ctx, t, regionId === "pit" ? "pit" : regionId === "greenfields" ? "home" : "battle");
+    ctx.restore();
   }
 
-  function drawHomeScenery(ctx, t, siteId) {
-    var i, flap;
-    drawClouds(ctx, t, "home");
-    drawWheatBand(ctx, t, 0, 210, 528, 3, "rgba(201,168,76,0.58)");
-    drawWheatBand(ctx, t, 750, 960, 528, 3, "rgba(201,168,76,0.58)");
-    if (siteId === "hartwick") {
-      drawRiverSheen(ctx, t, [{ x: 168, y: 168 }, { x: 248, y: 248 }, { x: 620, y: 176 }, { x: 742, y: 268 }]);
-      drawSmoke(ctx, 214, 118, t);
-      drawSmoke(ctx, 468, 96, t);
-      drawSmoke(ctx, 792, 86, t);
-      drawBannerCloth(ctx, t, 118, 292, 34, 16);
-      drawBannerCloth(ctx, t, 812, 318, 38, 18);
+  function drawWheatPatch(ctx, t, x0, x1, y0, y1, tint) {
+    var i, n, x, y, h, sway, rows, r;
+    if (reduced()) return;
+    ctx.save();
+    ctx.strokeStyle = tint || "rgba(201,168,76,0.42)";
+    ctx.lineWidth = 1.5;
+    rows = Math.max(2, Math.round((y1 - y0) / 18));
+    n = Math.max(7, Math.floor((x1 - x0) / 13));
+    for (r = 0; r < rows; r++) {
+      y = y0 + (r + 0.7) * ((y1 - y0) / rows);
+      for (i = 0; i < n; i++) {
+        x = x0 + (i + 0.45) * ((x1 - x0) / n) + ((r % 2) * 5);
+        h = 11 + ((i + r) % 5) * 2.4;
+        sway = Math.sin(t * 1.55 + i * 0.48 + r * 0.7) * (3.2 + r * 0.4);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + sway * 0.35, y - h * 0.55, x + sway, y - h);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawPlantSway(ctx, t, spots, tint) {
+    var i, s, sway;
+    if (reduced() || !spots) return;
+    ctx.save();
+    ctx.strokeStyle = tint || "rgba(74,92,48,0.42)";
+    ctx.lineWidth = 1.6;
+    for (i = 0; i < spots.length; i++) {
+      s = spots[i];
+      sway = Math.sin(t * 1.35 + i * 0.8) * 4.5;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.quadraticCurveTo(s.x + sway * 0.4, s.y - s.h * 0.55, s.x + sway, s.y - s.h);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawAshHaze(ctx, t) {
+    var i, x, y, a;
+    if (reduced()) return;
+    ctx.save();
+    for (i = 0; i < 6; i++) {
+      x = ((t * (7 + i) + i * 150) % (Roak.W + 180)) - 90;
+      y = 70 + i * 18 + Math.sin(t * 0.35 + i) * 8;
+      a = 0.07 + (i % 3) * 0.02;
+      ctx.fillStyle = "rgba(138,133,120," + a + ")";
+      ctx.beginPath();
+      ctx.ellipse(x, y, 78 + i * 8, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawCanopyLight(ctx, t, warm) {
+    var shift, i, x;
+    if (reduced()) return;
+    shift = Math.sin(t * 0.28) * 22;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (i = 0; i < 4; i++) {
+      x = 180 + i * 160 + shift * (i % 2 ? -1 : 1);
+      ctx.fillStyle = warm ? "rgba(201,168,76,0.055)" : "rgba(216,207,186,0.05)";
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + 46, 0);
+      ctx.lineTo(x + 18, 320);
+      ctx.lineTo(x - 28, 320);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawLeafDrift(ctx, t, tint) {
+    var i, x, y, rot;
+    if (reduced()) return;
+    ctx.save();
+    ctx.fillStyle = tint || "rgba(122,92,42,0.55)";
+    for (i = 0; i < 11; i++) {
+      x = ((t * (12 + i) + i * 86) % (Roak.W + 40)) - 20;
+      y = 40 + ((t * (18 + i * 2) + i * 47) % 360);
+      rot = t * 1.4 + i;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 4.2, 1.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawMistBanks(ctx, t, y, tint, count) {
+    var i, x;
+    if (reduced()) return;
+    ctx.save();
+    ctx.fillStyle = tint || "rgba(216,207,186,0.12)";
+    for (i = 0; i < (count || 7); i++) {
+      x = ((t * (8 + i * 1.4) + i * 130) % (Roak.W + 160)) - 80;
+      ctx.beginPath();
+      ctx.ellipse(x, y + Math.sin(t * 0.7 + i) * 8, 78 + i * 6, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawSeaSwell(ctx, t) {
+    var i, y, shift;
+    if (reduced()) return;
+    ctx.save();
+    ctx.strokeStyle = "rgba(168,184,186,0.28)";
+    ctx.lineWidth = 1.6;
+    for (i = 0; i < 7; i++) {
+      y = 392 + i * 16;
+      shift = Math.sin(t * 1.15 + i * 0.7) * 10;
+      ctx.beginPath();
+      ctx.moveTo(18, y);
+      ctx.quadraticCurveTo(90 + shift, y + 4, 170, y);
+      ctx.quadraticCurveTo(250 - shift, y - 3, 340, y + 1);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawRunePulse(ctx, t) {
+    var i, a, spots;
+    spots = [
+      { x: 92, y: 168 }, { x: 168, y: 128 }, { x: 268, y: 104 }, { x: 392, y: 92 },
+      { x: 520, y: 92 }, { x: 648, y: 108 }, { x: 760, y: 136 }, { x: 848, y: 176 },
+      { x: 118, y: 430 }, { x: 250, y: 478 }, { x: 430, y: 502 }, { x: 620, y: 492 },
+      { x: 790, y: 448 }, { x: 868, y: 392 }
+    ];
+    ctx.save();
+    for (i = 0; i < spots.length; i++) {
+      a = reduced() ? 0.16 : 0.12 + Math.sin(t * 1.7 + i * 0.55) * 0.08;
+      glow(ctx, spots[i].x, spots[i].y, 18, "rgba(138,110,176,0.9)", a);
+    }
+    ctx.restore();
+  }
+
+  function drawClothSway(ctx, t, x, y, w, h, tint) {
+    var flap = reduced() ? 0 : Math.sin(t * 2.1 + x * 0.01) * 3.4;
+    ctx.save();
+    ctx.fillStyle = tint || "rgba(168,154,122,0.28)";
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + w * 0.5, y + 3 + flap, x + w, y + flap * 0.4);
+    ctx.lineTo(x + w, y + h + flap * 0.3);
+    ctx.quadraticCurveTo(x + w * 0.5, y + h + 2, x, y + h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPaintedBirds(ctx, t, birds) {
+    var i, b, flap;
+    if (reduced() || !birds) return;
+    for (i = 0; i < birds.length; i++) {
+      b = birds[i];
+      flap = Math.sin(t * 7.2 + i * 1.3);
+      drawBird(ctx, b.x + Math.sin(t * 0.35 + i) * 6, b.y + Math.cos(t * 0.28 + i) * 2, flap, b.s || 0.7);
+    }
+  }
+
+  function drawHeatherSway(ctx, t) {
+    var i, x, y, sway;
+    if (reduced()) return;
+    ctx.save();
+    ctx.strokeStyle = "rgba(110,90,118,0.38)";
+    ctx.lineWidth = 1.5;
+    for (i = 0; i < 18; i++) {
+      x = 40 + (i % 9) * 28 + (i > 8 ? 520 : 0);
+      y = 430 + (i % 4) * 18;
+      sway = Math.sin(t * 1.4 + i * 0.6) * 4;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + sway * 0.4, y - 10, x + sway, y - 16);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawMossHang(ctx, t) {
+    var i, hang, sway;
+    var hangs = [
+      { x: 78, y: 54, h: 52 }, { x: 132, y: 42, h: 40 }, { x: 196, y: 68, h: 58 },
+      { x: 268, y: 50, h: 36 }, { x: 704, y: 46, h: 48 }, { x: 768, y: 38, h: 42 },
+      { x: 832, y: 62, h: 56 }, { x: 898, y: 50, h: 38 }
+    ];
+    if (reduced()) return;
+    ctx.save();
+    ctx.strokeStyle = "rgba(74,92,48,0.42)";
+    ctx.lineWidth = 1.5;
+    for (i = 0; i < hangs.length; i++) {
+      hang = hangs[i];
+      sway = Math.sin(t * 1.05 + i * 0.65) * 5.5;
+      ctx.beginPath();
+      ctx.moveTo(hang.x, hang.y);
+      ctx.quadraticCurveTo(hang.x + sway * 0.35, hang.y + hang.h * 0.52, hang.x + sway, hang.y + hang.h);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(hang.x + 7, hang.y + 6);
+      ctx.quadraticCurveTo(hang.x + 7 + sway * 0.3, hang.y + hang.h * 0.48, hang.x + 5 + sway * 0.8, hang.y + hang.h * 0.82);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawHorizonPulse(ctx, t) {
+    var a = reduced() ? 0.08 : 0.07 + Math.sin(t * 0.9) * 0.04;
+    glow(ctx, 480, 248, 90, "rgba(110,90,138,0.7)", a);
+  }
+
+  function drawSceneLife(ctx, t, key, extra) {
+    extra = extra || {};
+    if (key === "fernfieldIso") {
+      drawWheatPatch(ctx, t, 0, 250, 430, 536, "rgba(186,154,72,0.38)");
+      drawWheatPatch(ctx, t, 300, 660, 492, 538, "rgba(186,154,72,0.34)");
+      drawWheatPatch(ctx, t, 710, 958, 430, 536, "rgba(186,154,72,0.38)");
+      drawWheatPatch(ctx, t, 0, 70, 300, 410, "rgba(186,154,72,0.28)");
+      drawWheatPatch(ctx, t, 890, 958, 300, 410, "rgba(186,154,72,0.28)");
+      drawRiverFlow(ctx, t, [{ x: 292, y: 168 }, { x: 236, y: 248 }, { x: 168, y: 332 }, { x: 92, y: 430 }], "rgba(138,160,162,0.34)");
+      drawRiverFlow(ctx, t, [{ x: 612, y: 78 }, { x: 690, y: 168 }, { x: 792, y: 268 }, { x: 888, y: 372 }], "rgba(138,160,162,0.34)");
+      drawAshHaze(ctx, t);
+      drawWindowFlicker(ctx, t, [{ x: 704, y: 168, r: 16 }]);
+      if (extra.hearth) drawSmoke(ctx, extra.hearth.x, extra.hearth.y, t);
+    } else if (key === "hartwickIso") {
+      drawWheatPatch(ctx, t, 0, 168, 438, 536, "rgba(186,154,72,0.36)");
+      drawWheatPatch(ctx, t, 800, 958, 438, 536, "rgba(186,154,72,0.36)");
+      drawRiverFlow(ctx, t, [{ x: 78, y: 188 }, { x: 128, y: 278 }, { x: 176, y: 372 }, { x: 214, y: 478 }], "rgba(138,160,162,0.32)");
+      drawRiverFlow(ctx, t, [{ x: 690, y: 168 }, { x: 768, y: 258 }, { x: 848, y: 352 }, { x: 910, y: 448 }], "rgba(138,160,162,0.32)");
+      drawSmoke(ctx, 214, 92, t);
+      drawSmoke(ctx, 468, 78, t);
+      drawSmoke(ctx, 792, 72, t);
+      drawSmoke(ctx, 318, 248, t);
       drawWindowFlicker(ctx, t, [
-        { x: 168, y: 168, r: 14 }, { x: 292, y: 148, r: 14 }, { x: 508, y: 132, r: 16 },
-        { x: 742, y: 168, r: 18 }, { x: 214, y: 392, r: 14 }, { x: 748, y: 404, r: 14 }
+        { x: 168, y: 168, r: 12 }, { x: 292, y: 148, r: 12 }, { x: 508, y: 132, r: 14 },
+        { x: 742, y: 168, r: 16 }, { x: 214, y: 392, r: 12 }, { x: 748, y: 404, r: 12 },
+        { x: 118, y: 292, r: 11 }, { x: 812, y: 318, r: 11 }
       ]);
-    } else if (siteId === "crownhaven") {
-      drawRiverSheen(ctx, t, [{ x: 176, y: 176 }, { x: 250, y: 250 }, { x: 690, y: 188 }, { x: 760, y: 270 }]);
+      drawClothSway(ctx, t, 118, 292, 34, 14, "rgba(168,154,122,0.26)");
+      drawClothSway(ctx, t, 812, 318, 36, 16, "rgba(154,132,96,0.26)");
+      drawClothSway(ctx, t, 248, 214, 28, 12, "rgba(120,92,64,0.24)");
+      drawClothSway(ctx, t, 690, 228, 30, 13, "rgba(120,92,64,0.24)");
+    } else if (key === "crownhavenIso") {
+      drawWheatPatch(ctx, t, 0, 250, 430, 536, "rgba(186,154,72,0.34)");
+      drawWheatPatch(ctx, t, 710, 958, 430, 536, "rgba(186,154,72,0.34)");
+      drawRiverFlow(ctx, t, [{ x: 292, y: 168 }, { x: 236, y: 248 }, { x: 168, y: 332 }, { x: 92, y: 430 }], "rgba(138,160,162,0.3)");
+      drawRiverFlow(ctx, t, [{ x: 612, y: 78 }, { x: 690, y: 168 }, { x: 792, y: 268 }, { x: 888, y: 372 }], "rgba(138,160,162,0.3)");
       drawSmoke(ctx, 742, 78, t);
       drawSmoke(ctx, 788, 92, t);
       drawSmoke(ctx, 818, 70, t);
       drawSmoke(ctx, 700, 110, t);
       drawFireGlow(ctx, t, 768, 118);
       drawFireGlow(ctx, t, 812, 96);
-      drawWindowFlicker(ctx, t, [{ x: 742, y: 168, r: 22 }, { x: 790, y: 150, r: 16 }]);
-    } else {
-      drawRiverSheen(ctx, t, [{ x: 168, y: 176 }, { x: 246, y: 248 }, { x: 688, y: 186 }, { x: 758, y: 268 }]);
-      drawSmoke(ctx, 198, 128, t);
-      drawSmoke(ctx, 742, 108, t);
-      drawWindowFlicker(ctx, t, [{ x: 748, y: 168, r: 16 }, { x: 214, y: 392, r: 12 }]);
-    }
-    if (!reduced()) {
-      for (i = 0; i < 3; i++) {
-        flap = Math.sin(t * 7.4 + i);
-        drawBird(ctx, ((t * (14 + i * 3) + i * 260) % (Roak.W + 70)) - 30, 54 + i * 14, flap, 0.75);
+      drawWindowFlicker(ctx, t, [{ x: 742, y: 168, r: 18 }]);
+    } else if (key === "roadEast" || key === "road") {
+      drawClouds(ctx, t, "home");
+      drawWheatPatch(ctx, t, 0, 300, 250, 536, "rgba(186,154,72,0.28)");
+      drawWheatPatch(ctx, t, 660, 958, 250, 536, "rgba(186,154,72,0.28)");
+      drawPlantSway(ctx, t, [
+        { x: 268, y: 428, h: 30 }, { x: 312, y: 468, h: 34 }, { x: 352, y: 508, h: 28 },
+        { x: 608, y: 434, h: 30 }, { x: 654, y: 474, h: 34 }, { x: 702, y: 510, h: 28 }
+      ], "rgba(74,92,48,0.36)");
+      if (key === "roadEast") {
+        drawPaintedBirds(ctx, t, [{ x: 612, y: 78, s: 0.7 }, { x: 668, y: 62, s: 0.62 }, { x: 724, y: 86, s: 0.58 }]);
       }
+    } else if (key === "battle") {
+      drawClouds(ctx, t, "battle");
+      drawWheatPatch(ctx, t, 0, 250, 168, 268, "rgba(186,154,72,0.26)");
+      drawWheatPatch(ctx, t, 710, 958, 168, 268, "rgba(186,154,72,0.26)");
+      drawPlantSway(ctx, t, [
+        { x: 48, y: 500, h: 28 }, { x: 92, y: 518, h: 24 }, { x: 860, y: 504, h: 26 }, { x: 910, y: 522, h: 22 }
+      ], "rgba(74,92,48,0.34)");
+    } else if (key === "hartwickOutskirts") {
+      drawWheatPatch(ctx, t, 0, 150, 430, 536, "rgba(186,154,72,0.34)");
+      drawWheatPatch(ctx, t, 810, 958, 430, 536, "rgba(186,154,72,0.34)");
+      drawRiverFlow(ctx, t, [{ x: 48, y: 248 }, { x: 92, y: 332 }, { x: 128, y: 420 }], "rgba(138,160,162,0.3)");
+      drawRiverFlow(ctx, t, [{ x: 860, y: 268 }, { x: 910, y: 352 }, { x: 940, y: 430 }], "rgba(138,160,162,0.3)");
+      drawClothSway(ctx, t, 78, 214, 92, 28, "rgba(168,154,122,0.18)");
+      drawClothSway(ctx, t, 742, 228, 108, 30, "rgba(168,154,122,0.18)");
+      drawSmoke(ctx, 168, 248, t);
+      drawSmoke(ctx, 792, 262, t);
+      drawFireGlow(ctx, t, 168, 268);
+      drawFireGlow(ctx, t, 792, 282);
+    } else if (key === "watch") {
+      drawCanopyLight(ctx, t, true);
+      drawLeafDrift(ctx, t, "rgba(122,92,42,0.5)");
+      drawMossHang(ctx, t);
+      drawPlantSway(ctx, t, [
+        { x: 54, y: 468, h: 28 }, { x: 108, y: 502, h: 24 }, { x: 168, y: 486, h: 22 },
+        { x: 792, y: 474, h: 26 }, { x: 848, y: 508, h: 22 }, { x: 906, y: 490, h: 24 }
+      ], "rgba(74,92,48,0.32)");
+    } else if (key === "forest") {
+      drawCanopyLight(ctx, t, true);
+      drawLeafDrift(ctx, t, "rgba(138,110,52,0.48)");
+      drawMistBanks(ctx, t, 268, "rgba(138,110,176,0.10)", 5);
+    } else if (key === "kael") {
+      drawClouds(ctx, t, "winter");
+      drawDust(ctx, t, 468);
+      drawHorizonPulse(ctx, t);
+    } else if (key === "moors") {
+      drawMistBanks(ctx, t, 248, "rgba(216,207,186,0.13)", 8);
+      drawMistBanks(ctx, t, 318, "rgba(186,180,168,0.10)", 6);
+      drawSmoke(ctx, 612, 118, t);
+      drawSmoke(ctx, 648, 108, t);
+      drawHeatherSway(ctx, t);
+    } else if (key === "spires") {
+      drawSeaSwell(ctx, t);
+      drawMistBanks(ctx, t, 292, "rgba(216,207,186,0.12)", 6);
+      if (!reduced()) glow(ctx, 118, 92, 80, "rgba(216,207,186,0.55)", 0.08 + Math.sin(t * 0.6) * 0.03);
+    } else if (key === "pit") {
+      drawRunePulse(ctx, t);
+      drawMistBanks(ctx, t, 318, "rgba(110,90,138,0.12)", 6);
+    } else if (key === "fernfield" || key === "fernfieldRebuilt") {
+      drawWheatPatch(ctx, t, 0, 280, 390, 536, "rgba(186,154,72,0.32)");
+      drawWheatPatch(ctx, t, 700, 958, 430, 536, "rgba(186,154,72,0.28)");
+      drawRiverFlow(ctx, t, [{ x: 248, y: 248 }, { x: 318, y: 318 }, { x: 402, y: 392 }, { x: 488, y: 468 }], "rgba(138,160,162,0.32)");
+      drawAshHaze(ctx, t);
+      drawWindowFlicker(ctx, t, [{ x: 704, y: 214, r: 16 }]);
+      if (key === "fernfieldRebuilt") {
+        drawSmoke(ctx, 742, 128, t);
+        drawSmoke(ctx, 788, 118, t);
+      }
+    } else if (key === "crownhaven") {
+      drawWheatPatch(ctx, t, 0, 220, 390, 536, "rgba(186,154,72,0.3)");
+      drawWheatPatch(ctx, t, 740, 958, 390, 536, "rgba(186,154,72,0.3)");
+      drawSmoke(ctx, 612, 92, t);
+      drawSmoke(ctx, 668, 78, t);
+      drawFireGlow(ctx, t, 430, 148);
+      drawFireGlow(ctx, t, 612, 128);
+      drawClouds(ctx, t, "winter");
+    } else {
+      drawClouds(ctx, t, "battle");
     }
-    drawAir(ctx, t, "home");
+  }
+
+  function drawRoadScenery(ctx, t, regionId) {
+    var key = "roadEast";
+    if (regionId === "forest") key = "forest";
+    else if (regionId === "demesne") key = "moors";
+    else if (regionId === "spires") key = "spires";
+    else if (regionId === "pit") key = "pit";
+    drawSceneLife(ctx, t, key);
+  }
+
+  function drawHomeScenery(ctx, t, siteId, hearth) {
+    var key = siteId === "hartwick" ? "hartwickIso" : siteId === "crownhaven" ? "crownhavenIso" : "fernfieldIso";
+    drawSceneLife(ctx, t, key, hearth ? { hearth: hearth } : null);
   }
 
   function hashSeed(text) {
@@ -1002,11 +1369,24 @@
     var node = Roak.nodeById ? Roak.nodeById(nodeId) : null;
     var region = node && node.region;
     if (nodeId === "kael") return images.kaelScene;
+    if (nodeId === "greenwatch" || nodeId === "watch") return images.watch || images.forest;
     if (region === "forest") return images.forest;
     if (region === "demesne") return images.moors;
     if (region === "spires") return images.spires;
     if (region === "pit") return images.pit;
     return images.battle;
+  }
+
+  function battleSceneKey(nodeId) {
+    var node = Roak.nodeById ? Roak.nodeById(nodeId) : null;
+    var region = node && node.region;
+    if (nodeId === "kael") return "kael";
+    if (nodeId === "greenwatch" || nodeId === "watch") return "watch";
+    if (region === "forest") return "forest";
+    if (region === "demesne") return "moors";
+    if (region === "spires") return "spires";
+    if (region === "pit") return "pit";
+    return "battle";
   }
 
   function unitHeight(kind) {
@@ -1247,9 +1627,11 @@
     neck = addBone(rig, "neck", chest, (hx + chestX) * 0.5, (hy + chestY) * 0.5);
     addBone(rig, "head", neck, hx, hy);
     addBone(rig, "upperArmL", chest, box.coreX0 + 0.02, chestY - 0.02);
-    addBone(rig, "forearmL", rig.index.upperArmL, box.handLX || box.elbowLX || box.leftMost, box.handLY || box.leftMostY);
+    addBone(rig, "forearmL", rig.index.upperArmL, box.elbowLX || ((box.coreX0 + (box.handLX || box.leftMost)) * 0.5), box.elbowLY || ((chestY + (box.handLY || 0.5)) * 0.5));
+    addBone(rig, "handL", rig.index.forearmL, box.handLX || box.leftMost, box.handLY || box.leftMostY);
     addBone(rig, "upperArmR", chest, box.coreX1 - 0.02, chestY - 0.02);
-    addBone(rig, "forearmR", rig.index.upperArmR, box.handRX || box.elbowRX || box.rightMost, box.handRY || box.rightMostY);
+    addBone(rig, "forearmR", rig.index.upperArmR, box.elbowRX || ((box.coreX1 + (box.handRX || box.rightMost)) * 0.5), box.elbowRY || ((chestY + (box.handRY || 0.5)) * 0.5));
+    addBone(rig, "handR", rig.index.forearmR, box.handRX || box.rightMost, box.handRY || box.rightMostY);
     addBone(rig, "thighL", hips, box.leftFootX, hipY + 0.14);
     addBone(rig, "shinL", rig.index.thighL, box.leftFootX, 0.93);
     addBone(rig, "thighR", hips, box.rightFootX, hipY + 0.14);
@@ -1295,8 +1677,8 @@
       w = 1 / (d * d + 0.01);
       armBone = bone.id.indexOf("Arm") >= 0 || bone.id.indexOf("arm") >= 0 || bone.id.indexOf("forearm") >= 0;
       cloakVert = cloak && v > 0.26 && v < 0.96 && (u < coreL - 0.02 || u > coreR + 0.02);
-      weaponL = u < handL - 0.03 && v > 0.18 && v < 0.78;
-      weaponR = u > handR + 0.03 && v > 0.18 && v < 0.78;
+      weaponL = u < handL - 0.02 && v > 0.06 && v < 0.98;
+      weaponR = u > handR + 0.02 && v > 0.06 && v < 0.98;
       nearHandL = Math.abs(u - handL) < 0.1 && Math.abs(v - (box.handLY || 0.5)) < 0.14;
       nearHandR = Math.abs(u - handR) < 0.1 && Math.abs(v - (box.handRY || 0.5)) < 0.14;
       if (rig.body === "human" || rig.body === "plant" || rig.body === "golem") {
@@ -1305,11 +1687,11 @@
         if ((bone.id.indexOf("thigh") >= 0 || bone.id.indexOf("shin") >= 0 || bone.id.indexOf("leg") >= 0 || bone.id === "feet") && v < 0.5) w *= 0.2;
         if (cloakVert && armBone && !nearHandL && !nearHandR && !weaponL && !weaponR) w *= 0.08;
         if (cloakVert && (bone.id === "chest" || bone.id === "hips" || bone.id === "hem")) w *= 2.1;
-        if (weaponL && (bone.id === "forearmL" || bone.id === "upperArmL" || bone.id === "armL")) w *= 2.6;
-        if (weaponR && (bone.id === "forearmR" || bone.id === "upperArmR" || bone.id === "armR")) w *= 2.6;
-        if (weaponL && bone.id !== "forearmL" && bone.id !== "upperArmL" && bone.id !== "armL") w *= 0.22;
-        if (weaponR && bone.id !== "forearmR" && bone.id !== "upperArmR" && bone.id !== "armR") w *= 0.22;
-        if ((nearHandL && (bone.id === "forearmL" || bone.id === "upperArmL")) || (nearHandR && (bone.id === "forearmR" || bone.id === "upperArmR"))) w *= 1.8;
+        if (weaponL && (bone.id === "handL" || bone.id === "forearmL")) w *= 3.4;
+        if (weaponR && (bone.id === "handR" || bone.id === "forearmR")) w *= 3.4;
+        if (weaponL && bone.id !== "handL" && bone.id !== "forearmL") w *= 0.08;
+        if (weaponR && bone.id !== "handR" && bone.id !== "forearmR") w *= 0.08;
+        if ((nearHandL && (bone.id === "handL" || bone.id === "forearmL")) || (nearHandR && (bone.id === "handR" || bone.id === "forearmR"))) w *= 1.8;
       }
       if (bone.id === "head" && v < 0.18) w *= 2.4;
       if ((bone.id.indexOf("shin") >= 0 || bone.id.indexOf("leg") >= 0 || bone.id === "feet") && v > 0.86) w *= 2.2;
@@ -1344,12 +1726,70 @@
     y0 = Math.max(0, Math.floor(y0));
     x1 = Math.min(iw - 1, Math.ceil(x1));
     y1 = Math.min(ih - 1, Math.ceil(y1));
-    stepX = Math.max(1, Math.round((x1 - x0) / 3));
-    stepY = Math.max(1, Math.round((y1 - y0) / 3));
+    stepX = Math.max(1, Math.round((x1 - x0) / 6));
+    stepY = Math.max(1, Math.round((y1 - y0) / 6));
     for (y = y0; y <= y1; y += stepY) {
       for (x = x0; x <= x1; x += stepX) {
         i = (y * iw + x) * 4;
         if (data[i + 3] > 18) return 1;
+      }
+    }
+    i = (y1 * iw + x1) * 4;
+    return data[i + 3] > 18 ? 1 : 0;
+  }
+
+  function meshImageData(img, live) {
+    if (!img || !img.getContext) return null;
+    if (!live && img._meshData && img._meshDataW === img.width && img._meshDataH === img.height) return img._meshData;
+    img._meshData = img.getContext("2d").getImageData(0, 0, img.width, img.height).data;
+    img._meshDataW = img.width;
+    img._meshDataH = img.height;
+    return img._meshData;
+  }
+
+  function pixThickness(data, iw, ih, x, y) {
+    var n = 0;
+    var xx, i;
+    x = Math.max(0, Math.min(iw - 1, Math.round(x)));
+    y = Math.max(0, Math.min(ih - 1, Math.round(y)));
+    for (xx = Math.max(0, x - 7); xx <= Math.min(iw - 1, x + 7); xx++) {
+      i = (y * iw + xx) * 4;
+      if (data[i + 3] > 24) n += 1;
+    }
+    return n;
+  }
+
+  function weaponBoneIndex(rig, box, u) {
+    var left = box && box.weaponSide ? box.weaponSide < 0 : u < 0.5;
+    if (left) {
+      if (rig.index.handL != null) return rig.index.handL;
+      if (rig.index.forearmL != null) return rig.index.forearmL;
+      if (rig.index.armL != null) return rig.index.armL;
+    } else {
+      if (rig.index.handR != null) return rig.index.handR;
+      if (rig.index.forearmR != null) return rig.index.forearmR;
+      if (rig.index.armR != null) return rig.index.armR;
+    }
+    return 0;
+  }
+
+  function isWeaponVert(data, img, box, u, v) {
+    var tipU, handU, side, coreL, coreR, dx, dy, x, y, thick;
+    if (!data || !box) return 0;
+    side = box.weaponSide || 1;
+    tipU = side < 0 ? box.weaponTipL : box.weaponTipR;
+    handU = side < 0 ? box.handLX : box.handRX;
+    coreL = box.coreX0 != null ? box.coreX0 : 0.3;
+    coreR = box.coreX1 != null ? box.coreX1 : 0.7;
+    x = box.x0 + u * box.w;
+    y = box.y0 + v * box.h;
+    for (dy = -2; dy <= 2; dy++) {
+      for (dx = -3; dx <= 3; dx++) {
+        thick = pixThickness(data, img.width, img.height, x + dx, y + dy);
+        if (thick > 8 || thick < 1) continue;
+        if (tipU != null && Math.abs(u - tipU) <= 0.1 && v > 0.04 && v < 0.995) return 1;
+        if (side < 0 && u <= (handU || 0.32) + 0.03 && u < coreL - 0.005 && v > 0.08 && v < 0.88) return 1;
+        if (side > 0 && u >= (handU || 0.68) - 0.03 && u > coreR + 0.005 && v > 0.08 && v < 0.88) return 1;
       }
     }
     return 0;
@@ -1357,23 +1797,25 @@
 
   function buildMesh(img, box, body, cols, rows, live) {
     var key = meshKeyId(img) + ":" + body + ":" + cols + "x" + rows + ":" + box.x0 + ":" + box.y0 + ":" + box.w + ":" + box.h;
-    var rig, pts, r, c, u, v, mesh, data, solid;
+    var rig, pts, r, c, u, v, mesh, data, solid, weapon;
     if (!live && meshCache[key]) return meshCache[key];
     rig = buildRig(body, box);
     pts = [];
     solid = [];
-    data = img.getContext ? img.getContext("2d").getImageData(0, 0, img.width, img.height).data : null;
+    data = meshImageData(img, live);
     for (r = 0; r <= rows; r++) {
       pts[r] = [];
       for (c = 0; c <= cols; c++) {
         u = c / cols;
         v = r / rows;
+        weapon = isWeaponVert(data, img, box, u, v);
         pts[r][c] = {
           u: u,
           v: v,
           sx: box.x0 + u * box.w,
           sy: box.y0 + v * box.h,
-          weights: skinWeights(rig, u, v)
+          weapon: weapon,
+          weights: weapon ? [{ i: weaponBoneIndex(rig, box, u), w: 1 }] : skinWeights(rig, u, v)
         };
       }
     }
@@ -1381,6 +1823,9 @@
       solid[r] = [];
       for (c = 0; c < cols; c++) {
         solid[r][c] = !data || cellSolid(data, img.width, img.height, pts[r][c].sx, pts[r][c].sy, pts[r][c + 1].sx, pts[r + 1][c].sy);
+        if (!solid[r][c] && r >= rows * 0.7) {
+          solid[r][c] = cellSolid(data, img.width, img.height, pts[r][c].sx - 1, pts[r][c].sy - 1, pts[r][c + 1].sx + 1, pts[r + 1][c].sy + 1);
+        }
       }
     }
     mesh = { rig: rig, pts: pts, cols: cols, rows: rows, box: box, solid: solid };
@@ -1398,6 +1843,7 @@
       if (!img || !box) continue;
       body = meshBody(key);
       buildMesh(img, box, body, battle.cols, battle.rows, false);
+      buildMesh(img, box, body, 14, 22, false);
       buildMesh(img, box, body, large.cols, large.rows, false);
     }
   }
@@ -1489,26 +1935,26 @@
     }
     if (rig.body === "serpent") {
       for (i = 0; i < rig.bones.length; i++) {
-        pose[i].dy += motion.wave * 0.028 * Math.sin(i * 0.85 + motion.wave) * amp;
-        pose[i].dx += motion.wave * 0.012 * Math.cos(i * 0.7) * amp;
-        pose[i].rot += motion.wave * 0.05 * Math.sin(i * 0.9);
+        pose[i].dy += motion.wave * 0.018 * Math.sin(i * 0.85 + motion.wave) * amp;
+        pose[i].dx += motion.wave * 0.008 * Math.cos(i * 0.7) * amp;
+        pose[i].rot += motion.wave * 0.034 * Math.sin(i * 0.9);
       }
-      set("spine0", motion.nod * 0.08 * amp, motion.look * 0.02 * face * amp, motion.nod * 0.02 * amp);
-      set("spine8", motion.wave * 0.1, motion.wave * 0.03, motion.flap * 0.02);
+      set("spine0", motion.nod * 0.07 * amp, motion.look * 0.018 * face * amp, motion.nod * 0.018 * amp);
+      set("spine8", motion.wave * 0.08, motion.wave * 0.022, motion.flap * 0.016);
       set("spine0", -hurt * 0.1 * face, -hurt * 0.03 * face, hurt * 0.02);
       set("spine2", strike * 0.06 * face, strike * 0.03 * face, 0);
       set("spine1", -wind * 0.05 * face, -wind * 0.02 * face, 0);
       return pose;
     }
     if (rig.body === "beast") {
-      set("chest", 0, motion.shift * 0.008 * amp, -motion.breath * 0.016 * amp);
-      set("neck", motion.nod * 0.05 * amp, motion.look * 0.01 * amp, motion.pant * 0.008);
-      set("head", (motion.nod * 0.08 + motion.pant * 0.03) * amp, motion.look * 0.02 * amp, motion.nod * 0.018 * amp);
-      set("tail", motion.wave * 0.16 * amp, motion.wave * 0.03 * amp, motion.wave * 0.012);
-      set("frontL", motion.leg * 0.05 * amp, 0, Math.abs(motion.leg) * 0.006);
-      set("frontR", -motion.leg * 0.04 * amp, 0, 0);
-      set("hindL", -motion.leg * 0.04 * amp, 0, 0);
-      set("hindR", motion.leg * 0.035 * amp, 0, 0);
+      set("chest", 0, motion.shift * 0.01 * amp, -motion.breath * 0.02 * amp);
+      set("neck", motion.nod * 0.06 * amp, motion.look * 0.012 * amp, motion.pant * 0.01);
+      set("head", (motion.nod * 0.1 + motion.pant * 0.036) * amp, motion.look * 0.024 * amp, motion.nod * 0.022 * amp);
+      set("tail", motion.wave * 0.18 * amp, motion.wave * 0.034 * amp, motion.wave * 0.014);
+      set("frontL", motion.leg * 0.06 * amp, 0, Math.abs(motion.leg) * 0.007);
+      set("frontR", -motion.leg * 0.048 * amp, 0, 0);
+      set("hindL", -motion.leg * 0.048 * amp, 0, 0);
+      set("hindR", motion.leg * 0.042 * amp, 0, 0);
       set("chest", -wind * 0.06 * face, -wind * 0.02 * face, wind * 0.01);
       set("head", -wind * 0.05 * face, -wind * 0.015 * face, 0);
       set("chest", strike * 0.08 * face, strike * 0.03 * face, 0);
@@ -1554,10 +2000,10 @@
       set("chest", -hurt * 0.07 * face, -hurt * 0.018 * face, hurt * 0.016);
       return pose;
     }
-    set("hips", 0, motion.shift * 0.012 * amp, 0);
-    set("chest", motion.shift * 0.02 * amp, motion.shift * 0.006 * amp, -motion.breath * 0.016 * amp);
-    set("neck", motion.nod * 0.03 * amp, motion.look * 0.006 * amp, motion.breath * 0.004);
-    set("head", (motion.look * 0.05 + motion.nod * 0.03) * amp, motion.look * 0.018 * amp, (motion.nod * 0.014 + motion.head * 0.008) * amp);
+    set("hips", 0, motion.shift * 0.014 * amp, 0);
+    set("chest", motion.shift * 0.024 * amp, motion.shift * 0.007 * amp, -motion.breath * 0.02 * amp);
+    set("neck", motion.nod * 0.036 * amp, motion.look * 0.008 * amp, motion.breath * 0.005);
+    set("head", (motion.look * 0.068 + motion.nod * 0.038) * amp, motion.look * 0.022 * amp, (motion.nod * 0.018 + motion.head * 0.01) * amp);
     if (rig.body === "golem") {
       set("head", motion.look * 0.03, motion.look * 0.01, motion.nod * 0.008);
       set("armL", armL * 0.05, armL * 0.012, armL * 0.01);
@@ -1569,15 +2015,17 @@
       set("armL", armL * 0.09, armL * 0.016, armL * 0.01);
       set("armR", armR * 0.09, armR * 0.016, armR * 0.01);
     } else {
-      set("upperArmL", armL * 0.1 * amp, armL * 0.012 * amp, armL * 0.01 * amp);
-      set("forearmL", armL * 0.08 * amp, armL * 0.01 * amp, armL * 0.012 * amp);
-      set("upperArmR", armR * 0.1 * amp, armR * 0.012 * amp, armR * 0.01 * amp);
-      set("forearmR", armR * 0.08 * amp, armR * 0.01 * amp, armR * 0.012 * amp);
-      set("thighL", motion.leg * 0.035 * amp, 0, 0);
-      set("shinL", -motion.leg * 0.03 * amp, 0, Math.abs(motion.leg) * 0.006);
-      set("thighR", -motion.leg * 0.03 * amp, 0, 0);
-      set("shinR", motion.leg * 0.026 * amp, 0, Math.abs(motion.leg) * 0.005);
-      set("hem", motion.shift * 0.03 * amp, motion.shift * 0.01 * amp, 0);
+      set("upperArmL", armL * 0.125 * amp, armL * 0.014 * amp, armL * 0.012 * amp);
+      set("forearmL", armL * 0.1 * amp, armL * 0.012 * amp, armL * 0.014 * amp);
+      set("handL", armL * 0.024 * amp, 0, 0);
+      set("upperArmR", armR * 0.125 * amp, armR * 0.014 * amp, armR * 0.012 * amp);
+      set("forearmR", armR * 0.1 * amp, armR * 0.012 * amp, armR * 0.014 * amp);
+      set("handR", armR * 0.024 * amp, 0, 0);
+      set("thighL", motion.leg * 0.044 * amp, 0, 0);
+      set("shinL", -motion.leg * 0.036 * amp, 0, Math.abs(motion.leg) * 0.007);
+      set("thighR", -motion.leg * 0.038 * amp, 0, 0);
+      set("shinR", motion.leg * 0.032 * amp, 0, Math.abs(motion.leg) * 0.006);
+      set("hem", motion.shift * 0.034 * amp, motion.shift * 0.012 * amp, 0);
     }
     set("hips", 0, -wind * 0.018 * face, wind * 0.006);
     set("chest", -wind * 0.07 * face, -wind * 0.012 * face, wind * 0.008);
@@ -1715,7 +2163,8 @@
           u: sk.u,
           v: sk.v,
           dx: x + ((box.x0 + sk.u * box.w) / img.width) * w,
-          dy: y + ((box.y0 + sk.v * box.h) / img.height) * h
+          dy: y + ((box.y0 + sk.v * box.h) / img.height) * h,
+          weapon: p.weapon
         };
       }
     }
@@ -1724,12 +2173,12 @@
       for (r = Math.floor(mesh.rows * 0.74); r <= mesh.rows; r++) {
         smooth[r] = [];
         for (c = 0; c <= mesh.cols; c++) {
-          if (c === 0 || c === mesh.cols) {
+          if (pts[r][c].weapon || c === 0 || c === mesh.cols) {
             smooth[r][c] = { u: pts[r][c].u, v: pts[r][c].v };
           } else {
             smooth[r][c] = {
-              u: pts[r][c].u * 0.5 + pts[r][c - 1].u * 0.25 + pts[r][c + 1].u * 0.25,
-              v: pts[r][c].v * 0.56 + pts[r - 1][c].v * 0.22 + pts[Math.min(mesh.rows, r + 1)][c].v * 0.22
+              u: pts[r][c].u * 0.42 + (pts[r][c - 1].weapon ? pts[r][c].u : pts[r][c - 1].u) * 0.29 + (pts[r][c + 1].weapon ? pts[r][c].u : pts[r][c + 1].u) * 0.29,
+              v: pts[r][c].v * 0.5 + pts[r - 1][c].v * 0.25 + pts[Math.min(mesh.rows, r + 1)][c].v * 0.25
             };
           }
         }
@@ -1746,9 +2195,9 @@
     for (r = 0; r < mesh.rows; r++) {
       for (c = 0; c < mesh.cols; c++) {
         if (mesh.solid && !mesh.solid[r][c]) continue;
-        tri = expandTri(pts[r][c], pts[r][c + 1], pts[r + 1][c], r > mesh.rows * 0.78 ? 0.35 : 0.65);
+        tri = expandTri(pts[r][c], pts[r][c + 1], pts[r + 1][c], r > mesh.rows * 0.78 ? 0.55 : 0.7);
         drawTexTri(ctx, img, tri[0], tri[1], tri[2]);
-        tri = expandTri(pts[r][c + 1], pts[r + 1][c + 1], pts[r + 1][c], r > mesh.rows * 0.78 ? 0.35 : 0.65);
+        tri = expandTri(pts[r][c + 1], pts[r + 1][c + 1], pts[r + 1][c], r > mesh.rows * 0.78 ? 0.55 : 0.7);
         drawTexTri(ctx, img, tri[0], tri[1], tri[2]);
       }
     }
@@ -2375,6 +2824,7 @@
     var units, i, u, pos, kael, id, acting, focus, h, shakeX, shakeY;
     if (!b) {
       cover(ctx, images.battle, t);
+      drawSceneLife(ctx, t, "battle");
       return;
     }
     updateCam(b, t);
@@ -2391,7 +2841,7 @@
     ctx.scale(cam.zoom, cam.zoom);
     ctx.translate(-cam.x, -cam.y);
     cover(ctx, battleBg(b.nodeId), t);
-    drawAir(ctx, t, b.nodeId === "pit" ? "pit" : "battle");
+    drawSceneLife(ctx, t, battleSceneKey(b.nodeId));
     kael = b.enemies.filter(function (e) { return e.boss && e.phase >= 2; })[0];
     if (kael) {
       ctx.fillStyle = "rgba(110,90,138,0.12)";
@@ -2537,20 +2987,40 @@
     return null;
   }
 
-  Roak.drawStory = function (ctx, state) {
+  Roak.drawStory = function (ctx, state, t) {
     var beat = state.story && Roak.story[state.story.id];
     var line = beat && beat.lines[state.story.line];
     var bg = (beat && beat.bg) || "camp";
     var key = line && portraitKey(line.portrait);
     var img;
-    if (bg === "fernfield" || bg === "camp") cover(ctx, images.fernfield);
-    else if (bg === "watch") cover(ctx, images.watch);
-    else if (bg === "kael") cover(ctx, images.kaelScene);
-    else if (bg === "forest") cover(ctx, images.forest);
-    else if (bg === "moors") cover(ctx, images.moors);
-    else if (bg === "spires") cover(ctx, images.spires);
-    else if (bg === "pit") cover(ctx, images.pit);
-    else cover(ctx, images.road);
+    var sceneKey = "road";
+    t = t || Roak.time || 0;
+    if (bg === "fernfield" || bg === "camp") {
+      cover(ctx, images.fernfield, t, true);
+      sceneKey = "fernfield";
+    } else if (bg === "watch") {
+      cover(ctx, images.watch, t, true);
+      sceneKey = "watch";
+    } else if (bg === "kael") {
+      cover(ctx, images.kaelScene, t, true);
+      sceneKey = "kael";
+    } else if (bg === "forest") {
+      cover(ctx, images.forest, t, true);
+      sceneKey = "forest";
+    } else if (bg === "moors") {
+      cover(ctx, images.moors, t, true);
+      sceneKey = "moors";
+    } else if (bg === "spires") {
+      cover(ctx, images.spires, t, true);
+      sceneKey = "spires";
+    } else if (bg === "pit") {
+      cover(ctx, images.pit, t, true);
+      sceneKey = "pit";
+    } else {
+      cover(ctx, images.road, t, true);
+      sceneKey = "road";
+    }
+    drawSceneLife(ctx, t, sceneKey);
     if (key && (images[key] || keyed[key])) {
       img = keyed[key] || images[key];
       var ph = 373;
@@ -2734,6 +3204,13 @@
     return canvas.toDataURL("image/png");
   }
 
+  Roak.slotIcon = function (slot) {
+    var name = slot;
+    if (slot === "finger1" || slot === "finger2") name = "finger";
+    if (slot === "trinket1" || slot === "trinket2") name = "trinket";
+    return "art/slots/slot-" + name + ".jpg?v=80";
+  };
+
   function makeItemIcons() {
     var i, piece, relic;
     if (!Roak.gear) return;
@@ -2768,16 +3245,16 @@
     ctx.lineWidth = 3;
     ctx.strokeRect(24, 22, 912, 496);
     ctx.fillStyle = "#d8cfba";
-    ctx.fillRect(292, 86, 280, 392);
+    ctx.fillRect(318, 108, 324, 360);
     ctx.strokeStyle = "rgba(46,42,38,0.35)";
     ctx.lineWidth = 2;
-    ctx.strokeRect(292, 86, 280, 392);
+    ctx.strokeRect(318, 108, 324, 360);
     if (!unit) return;
     lookId = unit.follower ? unit.pool : unit.id;
     fake = dressedHero(state, unit.id, false);
     fake.kind = lookId;
     fake.id = unit.id;
-    drawCutout(ctx, lookId, 432, 412, fake, t, unit.follower ? 270 : 292, false, null);
+    drawCutout(ctx, lookId, 480, 430, fake, t, unit.follower ? 250 : 268, false, null);
   }
 
   function bestiaryScene(entry, met) {
@@ -2796,21 +3273,27 @@
     return images.battle;
   }
 
+  function bestiarySceneKey(entry) {
+    if (!entry) return "roadEast";
+    if (entry.id === "stray" || entry.id === "spider" || entry.id === "sludge") return "hartwickOutskirts";
+    if (entry.id === "kael") return "kael";
+    if (entry.id === "reaver" || entry.id === "mawhound" || entry.id === "cultist") return "crownhaven";
+    if (entry.id === "hearthwraith" || entry.id === "strawman" || entry.id === "hollow" || entry.id === "boar") return "fernfield";
+    if (entry.region === "forest") return "forest";
+    if (entry.region === "demesne") return "moors";
+    if (entry.region === "spires") return "spires";
+    if (entry.region === "pit") return "pit";
+    if (entry.id === "pilgrim" || entry.id === "brigand" || entry.id === "reeve" || entry.id === "crow" || entry.id === "whisper") return "roadEast";
+    return "battle";
+  }
+
   function drawBestiary(ctx, state, t) {
     var entry = Roak.bestiaryById ? Roak.bestiaryById(state.selectedBestiary || state.lastBestiary) : null;
     var fake, h, faceLeft, scene, hover;
     if (!entry && Roak.bestiary && Roak.bestiary.length) entry = Roak.bestiary[0];
     scene = bestiaryScene(entry, true);
     cover(ctx, scene, t, true);
-    drawRoadScenery(ctx, t, entry && entry.region ? entry.region : "greenfields");
-    if (entry && (entry.id === "stray" || entry.id === "spider")) {
-      drawSmoke(ctx, 210, 168, t);
-      drawSmoke(ctx, 640, 154, t);
-    }
-    if (entry && (entry.id === "reaver" || entry.id === "mawhound")) {
-      drawSmoke(ctx, 470, 92, t);
-      drawFireGlow(ctx, t, 512, 128);
-    }
+    drawSceneLife(ctx, t, bestiarySceneKey(entry));
     if (!entry) return;
     fake = {
       id: entry.id,
@@ -2827,7 +3310,7 @@
     else if (entry.id === "crow") h = 280;
     else if (entry.boss) h = 420;
     else h = 390;
-    faceLeft = true;
+    faceLeft = false;
     hover = fake.stagePose && fake.stagePose.y < -1;
     ctx.save();
     ctx.fillStyle = "rgba(26,22,19," + (hover ? 0.22 : 0.34) + ")";

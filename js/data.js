@@ -171,6 +171,11 @@ Roak.heroes = [
     atk: 25,
     def: 6,
     spd: 13,
+    str: 14,
+    agi: 18,
+    sta: 13,
+    int: 10,
+    spi: 11,
     healPower: 0
   },
   {
@@ -182,6 +187,11 @@ Roak.heroes = [
     atk: 12,
     def: 13,
     spd: 10,
+    str: 11,
+    agi: 12,
+    sta: 16,
+    int: 17,
+    spi: 18,
     heal: 28,
     healPower: 12
   },
@@ -194,6 +204,11 @@ Roak.heroes = [
     atk: 22,
     def: 8,
     spd: 16,
+    str: 13,
+    agi: 20,
+    sta: 12,
+    int: 9,
+    spi: 10,
     healPower: 0
   },
   {
@@ -205,6 +220,11 @@ Roak.heroes = [
     atk: 16,
     def: 18,
     spd: 8,
+    str: 20,
+    agi: 8,
+    sta: 22,
+    int: 11,
+    spi: 15,
     smite: 36,
     mend: 8,
     healPower: 4
@@ -221,6 +241,11 @@ Roak.followerPool = [
     atk: 13,
     def: 12,
     spd: 7,
+    str: 16,
+    agi: 8,
+    sta: 16,
+    int: 6,
+    spi: 8,
     healPower: 0
   },
   {
@@ -232,6 +257,11 @@ Roak.followerPool = [
     atk: 18,
     def: 3,
     spd: 12,
+    str: 10,
+    agi: 16,
+    sta: 9,
+    int: 7,
+    spi: 8,
     aimed: true,
     healPower: 0
   },
@@ -244,6 +274,11 @@ Roak.followerPool = [
     atk: 7,
     def: 4,
     spd: 9,
+    str: 7,
+    agi: 9,
+    sta: 10,
+    int: 14,
+    spi: 15,
     heal: 16,
     healPower: 6
   },
@@ -256,6 +291,11 @@ Roak.followerPool = [
     atk: 11,
     def: 6,
     spd: 8,
+    str: 12,
+    agi: 8,
+    sta: 12,
+    int: 11,
+    spi: 14,
     smite: 18,
     mend: 6,
     healPower: 3
@@ -291,7 +331,7 @@ Roak.nodes = [
     story: "Crown Road brigands are picking through what the fire did not take. They were honest men in the spring. They are hungry now, and they have already decided the dead have no further use for timber.",
     win: "Ash Lane is quiet. The hedges are next, and they are already torn.",
     loot: { timber: 3, wheat: 2, iron: 1, bandages: 0 },
-    gear: "blade",
+    gear: ["blade", "leathercap"],
     enemies: [
       { kind: "outrider", name: "Crown Road brigand", col: 0, row: 1, hp: 196, atk: 22, def: 5, spd: 9, captain: true },
       { kind: "outrider", name: "Crown Road brigand", col: 0, row: 2, hp: 196, atk: 22, def: 5, spd: 10 },
@@ -307,7 +347,7 @@ Roak.nodes = [
     story: "A fallen reeve's company holds the torn hedge. He still calls his men the company. He still talks as if the law were his.",
     win: "The hedge stands open. The fields beyond it are already walking the wrong way.",
     loot: { timber: 4, wheat: 3, iron: 1, bandages: 1 },
-    gear: "shield",
+    gear: ["shield", "oakbuckler"],
     relics: ["reevestaff"],
     enemies: [
       { kind: "reeve", name: "Fallen reeve", col: 0, row: 1, hp: 340, atk: 30, def: 12, spd: 6 },
@@ -325,6 +365,7 @@ Roak.nodes = [
     story: "The fields past the hedge are still planted, and the rows are wrong. A Hollow Farmer walks a furrow at dusk with a sickle in hand. A scarecrow that should not be moving stands at the field's edge.",
     win: "The wrong furrows are quiet. Farther on, Hartwick's wells and cottages still need clearing.",
     loot: { timber: 4, wheat: 5, iron: 1, bandages: 1 },
+    gear: ["roadboots", "trousers"],
     enemies: [
       { kind: "hollow", name: "Hollow Farmer", col: 0, row: 1, hp: 248, atk: 28, def: 6, spd: 6 },
       { kind: "hollow", name: "Hollow Farmer", col: 1, row: 2, hp: 236, atk: 27, def: 5, spd: 6 },
@@ -340,6 +381,7 @@ Roak.nodes = [
     story: "Hartwick has not been attacked. The smoke is on the western horizon, not in the streets. The wells, the abandoned cottages, and the warehouse lanes are another matter. A Whisper-Touched walks those lanes as if they belonged there.",
     win: "Hartwick's wells and cottages are held. The Crown Road still runs east toward Greenwatch.",
     loot: { timber: 5, wheat: 3, iron: 2, bandages: 2 },
+    gear: ["homespun", "gloves"],
     enemies: [
       { kind: "whisper", name: "Whisper-Touched", col: 1, row: 0, hp: 148, atk: 16, def: 3, spd: 11 },
       { kind: "spider", name: "Cottage Spider", col: 0, row: 1, hp: 210, atk: 22, def: 5, spd: 13 },
@@ -357,7 +399,7 @@ Roak.nodes = [
     story: "A pilgrim walks the Crown Road toward Hartwick with his hood up. From a distance he looks faithful. Up close, the robe is empty below the chest. Plague crows circle the burned verge.",
     win: "The Crown Road is held. Greenwatch is still ahead, and the dead have started walking it.",
     loot: { timber: 5, wheat: 4, iron: 2, bandages: 1 },
-    gear: "staff",
+    gear: ["staff", "stonecord"],
     relics: ["soulglass"],
     enemies: [
       { kind: "husk", name: "Pilgrim-husk", col: 0, row: 1, hp: 300, atk: 28, def: 8, spd: 11 },
@@ -375,7 +417,7 @@ Roak.nodes = [
     story: "The hedges give way to older trees. Greenwatch is the elves' courtesy at the forest's edge, and the road before it is held by what the fallen kingdom left behind. A bog-boar the size of an ox stands in the clay.",
     win: "The road to Greenwatch is open. Captain Aerinith will receive the company. Past the outpost, someone is waiting.",
     loot: { timber: 4, wheat: 3, iron: 2, bandages: 2 },
-    gear: "mail",
+    gear: ["mail", "bracers"],
     enemies: [
       { kind: "boar", name: "Bog-Boar", col: 0, row: 1, hp: 430, atk: 34, def: 14, spd: 8 },
       { kind: "outrider", name: "Crown Road brigand", col: 1, row: 0, hp: 210, atk: 24, def: 6, spd: 10 },
@@ -404,7 +446,7 @@ Roak.nodes = [
     story: "Two days past Greenwatch, on a stretch of the Crown Road, a knight in scorched Crownhaven steel is waiting. He does not hide. He announces himself.",
     win: "Ser Kael Sunstrike is dead on the road past Greenwatch. The first of Ro'ak's lieutenants has fallen.",
     loot: { timber: 6, wheat: 4, iron: 3, bandages: 2 },
-    gear: "sun",
+    gear: ["sun", "copperband", "hidemantle"],
     relics: ["sigil", "oath", "ember"],
     enemies: [
       { kind: "kael", name: "Ser Kael Sunstrike", col: 1, row: 1, hp: 1020, atk: 42, def: 18, spd: 12, boss: true },

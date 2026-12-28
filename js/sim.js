@@ -131,20 +131,33 @@
 
   Roak.heldGear = function (state, unitId, slot) {
     var i, item, itemSlot;
+    if (Roak.migrateGear) Roak.migrateGear(state);
+    if (Roak.heldPaper && slot && Roak.PAPER_SLOTS && Roak.PAPER_SLOTS.indexOf(slot) !== -1) {
+      return Roak.heldPaper(state, unitId, slot);
+    }
+    if (slot === "weapon") return Roak.heldGear(state, unitId, "mainhand") || Roak.heldGear(state, unitId, "ranged");
+    if (slot === "armor") return Roak.heldGear(state, unitId, "chest") || Roak.heldGear(state, unitId, "back");
     for (i = 0; i < (state.gear || []).length; i++) {
       item = state.gear[i];
       if (item.holder !== unitId) continue;
-      itemSlot = Roak.gearSlot ? Roak.gearSlot(item.id) : "weapon";
+      itemSlot = item.worn || (Roak.gearSlot ? Roak.gearSlot(item.id) : "mainhand");
       if (!slot || itemSlot === slot) return item;
     }
     return null;
   };
 
   Roak.heldLoadout = function (state, unitId) {
-    return {
-      weapon: Roak.heldGear(state, unitId, "weapon"),
-      armor: Roak.heldGear(state, unitId, "armor")
-    };
+    var slots = {};
+    var i, paper;
+    if (Roak.PAPER_SLOTS) {
+      for (i = 0; i < Roak.PAPER_SLOTS.length; i++) {
+        paper = Roak.PAPER_SLOTS[i];
+        slots[paper] = Roak.heldGear(state, unitId, paper);
+      }
+    }
+    slots.weapon = slots.mainhand || slots.ranged || Roak.heldGear(state, unitId, "weapon");
+    slots.armor = slots.chest || slots.back || Roak.heldGear(state, unitId, "armor");
+    return slots;
   };
 
   Roak.recruitCostNow = function (state) {
@@ -217,6 +230,11 @@
       heal: pool.heal || 0,
       smite: pool.smite || 0,
       mend: pool.mend || 0,
+      str: pool.str || 0,
+      agi: pool.agi || 0,
+      sta: pool.sta || 0,
+      int: pool.int || 0,
+      spi: pool.spi || 0,
       aimed: !!pool.aimed,
       alive: true,
       follower: true
@@ -228,29 +246,39 @@
     return true;
   };
 
-  Roak.equipGear = function (state, uid, unitId) {
-    var i, item = null, prev;
+  Roak.equipGear = function (state, uid, unitId, paperSlot) {
+    var i, item = null, prev, slot;
     if (!Roak.unitDef(state, unitId)) return false;
+    if (Roak.migrateGear) Roak.migrateGear(state);
     for (i = 0; i < state.gear.length; i++) if (state.gear[i].uid === uid) item = state.gear[i];
     if (!item) return false;
-    prev = Roak.heldGear(state, unitId, Roak.gearSlot ? Roak.gearSlot(item.id) : "weapon");
-    if (prev) prev.holder = item.holder;
+    slot = Roak.choosePaperSlot ? Roak.choosePaperSlot(state, unitId, item.id, paperSlot) : (Roak.gearSlot ? Roak.gearSlot(item.id) : "mainhand");
+    prev = Roak.heldGear(state, unitId, slot);
+    if (prev && prev.uid !== item.uid) {
+      prev.holder = item.holder;
+      prev.worn = item.holder ? prev.worn : null;
+      if (!item.holder) prev.worn = null;
+    }
     item.holder = unitId;
+    item.worn = slot;
     if (Roak.syncBags) Roak.syncBags(state);
     return true;
   };
 
   Roak.unequipGear = function (state, unitId) {
-    var weapon = Roak.heldGear(state, unitId, "weapon");
-    var armor = Roak.heldGear(state, unitId, "armor");
-    if (!weapon && !armor) return false;
-    if (weapon) weapon.holder = null;
-    if (armor) armor.holder = null;
+    var worn, i, any = false;
+    worn = Roak.wornGear ? Roak.wornGear(state, unitId) : [];
+    for (i = 0; i < worn.length; i++) {
+      worn[i].holder = null;
+      worn[i].worn = null;
+      any = true;
+    }
+    if (!any) return false;
     if (Roak.syncBags) Roak.syncBags(state);
     return true;
   };
 
-  Roak.BAG_SLOTS = 32;
+  Roak.BAG_SLOTS = 40;
 
   function bagEntryKey(entry) {
     if (!entry) return "";
@@ -325,7 +353,7 @@
     return state.bagSlots.length - 1;
   };
 
-  Roak.equipFromBag = function (state, bagIndex, unitId) {
+  Roak.equipFromBag = function (state, bagIndex, unitId, paperSlot) {
     var slots, entry, item, slot, prev;
     if (!Roak.unitDef(state, unitId)) return false;
     Roak.syncBags(state);
@@ -334,10 +362,15 @@
     if (!entry || entry.kind !== "gear") return false;
     item = gearByUid(state, entry.uid);
     if (!item || item.holder) return false;
-    slot = Roak.gearSlot(item.id);
+    slot = Roak.choosePaperSlot ? Roak.choosePaperSlot(state, unitId, item.id, paperSlot) : Roak.gearSlot(item.id);
+    if (paperSlot && Roak.slotAccepts && !Roak.slotAccepts(Roak.itemSlot(item.id), paperSlot)) return false;
     prev = Roak.heldGear(state, unitId, slot);
-    if (prev) prev.holder = null;
+    if (prev) {
+      prev.holder = null;
+      prev.worn = null;
+    }
     item.holder = unitId;
+    item.worn = slot;
     slots[bagIndex] = prev ? { kind: "gear", uid: prev.uid, id: prev.id } : null;
     Roak.syncBags(state);
     return true;
@@ -352,6 +385,7 @@
     dest = bagIndex;
     if (dest == null || dest < 0 || dest >= slots.length || slots[dest]) dest = Roak.firstEmptyBag(state);
     held.holder = null;
+    held.worn = null;
     slots[dest] = { kind: "gear", uid: held.uid, id: held.id };
     Roak.syncBags(state);
     return true;
@@ -359,19 +393,24 @@
 
   Roak.unitSheet = function (state, unitId) {
     var src = Roak.unitDef(state, unitId);
-    var load, weapon, armor, hp, atk, def, crit;
+    var load, weapon, armor, hp, atk, def, crit, bonus, prim, heal, healPower;
     if (!src) return null;
     load = Roak.heldLoadout(state, unitId);
     weapon = load.weapon ? Roak.gearDef(load.weapon.id) : null;
     armor = load.armor ? Roak.gearDef(load.armor.id) : null;
-    hp = src.hp + (src.follower ? 0 : (built(state, "hearth") ? 12 : 0));
-    atk = src.atk + (src.follower ? 0 : (built(state, "smith") ? 4 : 0)) + (weapon ? weapon.atk : 0) + (armor ? armor.atk : 0);
-    def = src.def + (weapon ? weapon.def : 0) + (armor ? armor.def : 0);
-    crit = 0.1 + (src.spd || 0) * 0.004;
+    bonus = Roak.gearBonus ? Roak.gearBonus(state, unitId) : { atk: (weapon ? weapon.atk : 0) + (armor ? armor.atk : 0), def: (weapon ? weapon.def : 0) + (armor ? armor.def : 0), hp: 0, str: 0, agi: 0, sta: 0, int: 0, spi: 0, heal: 0, healPower: 0, crit: 0 };
+    prim = Roak.primaryOf ? Roak.primaryOf(src) : { str: 0, agi: 0, sta: 0, int: 0, spi: 0 };
+    hp = src.hp + (src.follower ? 0 : (built(state, "hearth") ? 12 : 0)) + (bonus.hp || 0);
+    atk = src.atk + (src.follower ? 0 : (built(state, "smith") ? 4 : 0)) + (bonus.atk || 0);
+    def = src.def + (bonus.def || 0);
+    heal = (src.heal || 0) + (bonus.heal || 0);
+    healPower = (src.healPower || 0) + (bonus.healPower || 0);
+    crit = 0.1 + (src.spd || 0) * 0.004 + (bonus.crit || 0);
     if (src.id === "vallen") crit += 0.05;
-    if (crit > 0.35) crit = 0.35;
+    if (crit > 0.4) crit = 0.4;
     return {
       unit: src,
+      slots: load,
       weapon: load.weapon,
       armor: load.armor,
       weaponDef: weapon,
@@ -381,8 +420,18 @@
       def: def,
       spd: src.spd,
       crit: crit,
-      heal: src.heal || 0,
-      healPower: src.healPower || 0
+      heal: heal,
+      healPower: healPower,
+      str: prim.str + (bonus.str || 0),
+      agi: prim.agi + (bonus.agi || 0),
+      sta: prim.sta + (bonus.sta || 0),
+      int: prim.int + (bonus.int || 0),
+      spi: prim.spi + (bonus.spi || 0),
+      baseStr: prim.str,
+      baseAgi: prim.agi,
+      baseSta: prim.sta,
+      baseInt: prim.int,
+      baseSpi: prim.spi
     };
   };
 
@@ -674,9 +723,10 @@
   }
 
   Roak.weaponSkill = function (state, unitId) {
-    var held = Roak.heldGear(state, unitId, "weapon");
+    var held = Roak.heldGear(state, unitId, "mainhand") || Roak.heldGear(state, unitId, "ranged") || Roak.heldGear(state, unitId, "weapon");
     var def = held ? Roak.gearDef(held.id) : null;
-    return (def && def.skill) || "";
+    var bonus = Roak.gearBonus ? Roak.gearBonus(state, unitId) : null;
+    return (def && def.skill) || (bonus && bonus.skill) || "";
   };
 
   Roak.skillName = function (unit) {
@@ -869,11 +919,11 @@
   }
 
   function critChance(unit, foe, aimedShot) {
-    var chance = 0.1 + ((unit && unit.spd) || 0) * 0.004;
-    if (unit && unit.id === "vallen") chance += 0.05;
+    var chance = (unit && unit.crit != null) ? unit.crit : (0.1 + ((unit && unit.spd) || 0) * 0.004);
+    if (!(unit && unit.crit != null) && unit && unit.id === "vallen") chance += 0.05;
     if (aimedShot) chance += 0.12;
     if (foe && (foe.kind === "husk" || foe.kind === "thrall" || foe.kind === "golem" || foe.kind === "strawman" || foe.name === "Black-steel warden")) chance *= 0.45;
-    if (chance > 0.35) chance = 0.35;
+    if (chance > 0.4) chance = 0.4;
     return chance;
   }
 
@@ -1100,11 +1150,17 @@
       for (f = 0; f < state.followers.length; f++) {
         if (state.followers[f].id !== u.id) continue;
         state.followers[f].alive = false;
-        load = Roak.heldLoadout(state, u.id);
-        ["weapon", "armor"].forEach(function (slot) {
-          piece = load[slot];
+        load = Roak.wornGear ? Roak.wornGear(state, u.id) : [];
+        if (!load.length) {
+          load = [];
+          piece = Roak.heldLoadout(state, u.id);
+          if (piece.weapon) load.push(piece.weapon);
+          if (piece.armor) load.push(piece.armor);
+        }
+        load.forEach(function (piece) {
           if (!piece) return;
           piece.holder = null;
+          piece.worn = null;
           state.salvage.push(piece.id);
           state.gear = state.gear.filter(function (item) { return item.uid !== piece.uid; });
         });
@@ -1673,11 +1729,13 @@
     heroes = roster.map(function (src) {
       pos = state.formation[src.id];
       var load = Roak.heldLoadout(state, src.id);
-      var weapon = load.weapon ? Roak.gearDef(load.weapon.id) : null;
-      var armor = load.armor ? Roak.gearDef(load.armor.id) : null;
-      var max = Math.round((src.hp + (src.follower ? 0 : bonusHp)) * hpScale);
-      var atk = src.atk + (src.follower ? 0 : bonusAtk) + (weapon ? weapon.atk : 0) + (armor ? armor.atk : 0) + (roles.Damage >= 2 ? 2 : 0);
-      var def = src.def + (weapon ? weapon.def : 0) + (armor ? armor.def : 0) + (roles.Tank >= 2 ? 2 : 0);
+      var bonus = Roak.gearBonus ? Roak.gearBonus(state, src.id) : { hp: 0, atk: 0, def: 0, heal: 0, healPower: 0, crit: 0 };
+      var max = Math.round((src.hp + (src.follower ? 0 : bonusHp) + (bonus.hp || 0)) * hpScale);
+      var atk = src.atk + (src.follower ? 0 : bonusAtk) + (bonus.atk || 0) + (roles.Damage >= 2 ? 2 : 0);
+      var def = src.def + (bonus.def || 0) + (roles.Tank >= 2 ? 2 : 0);
+      var crit = 0.1 + (src.spd || 0) * 0.004 + (bonus.crit || 0);
+      if (src.id === "vallen") crit += 0.05;
+      if (crit > 0.4) crit = 0.4;
       return {
         id: src.id,
         name: src.name,
@@ -1689,8 +1747,9 @@
         atk: atk,
         def: def,
         spd: src.spd,
-        heal: src.heal || 0,
-        healPower: src.healPower || 0,
+        crit: crit,
+        heal: (src.heal || 0) + (bonus.heal || 0),
+        healPower: (src.healPower || 0) + (bonus.healPower || 0),
         smite: src.smite || 0,
         mend: src.mend || 0,
         aimed: !!src.aimed,
@@ -1923,6 +1982,11 @@
           heal: pool.heal || 0,
           smite: pool.smite || 0,
           mend: pool.mend || 0,
+          str: pool.str || 0,
+          agi: pool.agi || 0,
+          sta: pool.sta || 0,
+          int: pool.int || 0,
+          spi: pool.spi || 0,
           aimed: !!pool.aimed,
           alive: true,
           follower: true
