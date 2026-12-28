@@ -4,6 +4,10 @@
 
 Define screens, interaction flow, information hierarchy, onboarding, and accessibility.
 
+## Visual direction
+
+Screens follow `art/ART_DIRECTION.md`. The drawing style is anime production art. The palette stays grounded Ash and Wheat, never neon. Titles use Bebas Neue. Body text uses Source Sans 3. Story scenes use waist-up anime portraits over a wide background. Battle uses side-on anime cut-out figures. Homefront, loadout, and panels use parchment, timber, iron, and wax. Text floor is 14px.
+
 ## Status
 
 **Design State:** Unlocked template.

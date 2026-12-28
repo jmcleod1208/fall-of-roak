@@ -32,7 +32,8 @@ The GDD uses the same lock-in workflow as the lore bible.
 - Keep mechanics separate from lore.
 - No emojis.
 - No italics.
-- No image generation as part of this workflow.
+- Art style is locked in `art/ART_DIRECTION.md`: anime production sheets, clean linework, cel color.
+- Do not invent character looks that contradict the lore bible.
 - Use plain Markdown.
 - Maintain zero-padded file names.
 - Track unresolved decisions in each file.

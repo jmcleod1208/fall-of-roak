@@ -1,42 +1,110 @@
 (function () {
   var C = Roak.colors;
+  var images = {};
+  var keyed = {};
+  var footPad = {};
+  var ready = false;
+
+  var files = {
+    fernfield: "art/scenes/fernfield.jpg?v=4",
+    fernfieldRebuilt: "art/scenes/fernfield_rebuilt.jpg?v=12",
+    fernfieldIso: "art/scenes/fernfield_iso.jpg?v=36",
+    hartwickIso: "art/scenes/hartwick_iso.jpg?v=38",
+    crownhavenIso: "art/scenes/crownhaven_iso.jpg?v=38",
+    bHearth: "art/buildings/hearth.jpg?v=36",
+    bHerb: "art/buildings/herb.jpg?v=36",
+    bSmith: "art/buildings/smith.jpg?v=36",
+    bGranary: "art/buildings/granary.jpg?v=36",
+    bChapel: "art/buildings/chapel.jpg?v=38",
+    bMarket: "art/buildings/market.jpg?v=38",
+    bHiring: "art/buildings/hiring.jpg?v=38",
+    bStores: "art/buildings/stores.jpg?v=38",
+    bCathedral: "art/buildings/cathedral.jpg?v=38",
+    bHall: "art/buildings/hall.jpg?v=38",
+    bHavenstores: "art/buildings/havenstores.jpg?v=38",
+    bStreets: "art/buildings/streets.jpg?v=38",
+    road: "art/scenes/road.jpg?v=4",
+    roadEast: "art/scenes/road_east.jpg?v=40",
+    hartwickOutskirts: "art/scenes/hartwick_outskirts.jpg?v=40",
+    crownhaven: "art/scenes/crownhaven.jpg?v=40",
+    watch: "art/scenes/watch.jpg?v=4",
+    kaelScene: "art/scenes/kael.jpg?v=12",
+    battle: "art/scenes/battle.jpg?v=4",
+    forest: "art/scenes/forest.jpg?v=13",
+    moors: "art/scenes/moors.jpg?v=13",
+    spires: "art/scenes/spires.jpg?v=13",
+    pit: "art/scenes/pit.jpg?v=13",
+    pRunlan: "art/portraits/runlan.jpg?v=4",
+    pCalypsa: "art/portraits/calypsa.jpg?v=4",
+    pVallen: "art/portraits/vallen.jpg?v=4",
+    pVan: "art/portraits/van.jpg?v=4",
+    pKael: "art/portraits/kael.jpg?v=12",
+    cRunlan: "art/cutouts/runlan.jpg?v=4",
+    cCalypsa: "art/cutouts/calypsa.jpg?v=4",
+    cVallen: "art/cutouts/vallen.jpg?v=4",
+    cVan: "art/cutouts/van.jpg?v=4",
+    cKael: "art/cutouts/kael.jpg?v=11",
+    cOutrider: "art/cutouts/outrider.jpg?v=4",
+    cHound: "art/cutouts/hound.jpg?v=12",
+    cBrute: "art/cutouts/brute.jpg?v=4",
+    cReeve: "art/cutouts/reeve.jpg?v=12",
+    cBearer: "art/cutouts/bearer.jpg?v=4",
+    cHusk: "art/cutouts/husk.jpg?v=12",
+    cFollower: "art/cutouts/follower.jpg?v=4",
+    cSeraphiel: "art/cutouts/seraphiel.jpg?v=13",
+    cAetherion: "art/cutouts/aetherion.jpg?v=13",
+    cVorthak: "art/cutouts/vorthak.jpg?v=13",
+    cDurgan: "art/cutouts/durgan.jpg?v=13",
+    cRoak: "art/cutouts/roak.jpg?v=13",
+    cNoctheris: "art/cutouts/noctheris.jpg?v=13",
+    cWarden: "art/cutouts/warden.jpg?v=25",
+    cBladesinger: "art/cutouts/bladesinger.jpg?v=25",
+    cThorn: "art/cutouts/thorn.jpg?v=25",
+    cBriar: "art/cutouts/briar.jpg?v=25",
+    cReaver: "art/cutouts/reaver.jpg?v=25",
+    cStalker: "art/cutouts/stalker.jpg?v=25",
+    cThrall: "art/cutouts/thrall.jpg?v=25",
+    cGolem: "art/cutouts/golem.jpg?v=25",
+    cBellows: "art/cutouts/bellows.jpg?v=25",
+    cIronboar: "art/cutouts/ironboar.jpg?v=25",
+    cBlackwarden: "art/cutouts/blackwarden.jpg?v=25",
+    cSpirewitch: "art/cutouts/spirewitch.jpg?v=25",
+    cPatrol: "art/cutouts/patrol.jpg?v=25",
+    uRunlan: "art/gear/runlan-unarmed.jpg?v=29",
+    uCalypsa: "art/gear/calypsa-unarmed.jpg?v=29",
+    uVallen: "art/gear/vallen-unarmed.jpg?v=29",
+    uVan: "art/gear/van-unarmed.jpg?v=29",
+    gBlade: "art/gear/blade.jpg?v=29",
+    gBow: "art/gear/bow.jpg?v=29",
+    gStaff: "art/gear/staff.jpg?v=29",
+    gSun: "art/gear/sun.jpg?v=29",
+    gCompanyblade: "art/gear/companyblade.jpg?v=29",
+    gMoonbow: "art/gear/moonbow.jpg?v=29",
+    gMoonblade: "art/gear/moonblade.jpg?v=29",
+    gAetherfang: "art/gear/aetherfang.jpg?v=29",
+    gMoonwhisper: "art/gear/moonwhisper.jpg?v=29",
+    gReaverblade: "art/gear/reaverblade.jpg?v=29",
+    gVorthakfang: "art/gear/vorthakfang.jpg?v=29",
+    gBlacksteel: "art/gear/blacksteel.jpg?v=29",
+    gDurganhammer: "art/gear/durganhammer.jpg?v=29",
+    gRoakaxe: "art/gear/roakaxe.jpg?v=29",
+    gMace: "art/gear/mace.jpg?v=29",
+    gMail: "art/gear/mail.jpg?v=29",
+    gShield: "art/gear/shield.jpg?v=29",
+    gCompanymail: "art/gear/companymail.jpg?v=29",
+    gBarkcloak: "art/gear/barkcloak.jpg?v=29",
+    gHeartwood: "art/gear/heartwood.jpg?v=29",
+    gWyrmhide: "art/gear/wyrmhide.jpg?v=29",
+    gValplate: "art/gear/valplate.jpg?v=29",
+    gHookmail: "art/gear/hookmail.jpg?v=29",
+    gCrimsonscale: "art/gear/crimsonscale.jpg?v=29",
+    gWardenplate: "art/gear/wardenplate.jpg?v=29",
+    gCinderapron: "art/gear/cinderapron.jpg?v=29",
+    gKingsrobe: "art/gear/kingsrobe.jpg?v=29"
+  };
 
   function reduced() {
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
-
-  function lerp(a, b, t) { return a + (b - a) * t; }
-
-  function fill(ctx, color) { ctx.fillStyle = color; ctx.fill(); }
-
-  function ellipse(ctx, x, y, rx, ry, color) {
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-    fill(ctx, color);
-  }
-
-  function rect(ctx, x, y, w, h, color) {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
-  }
-
-  function roundRect(ctx, x, y, w, h, r, color) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-    fill(ctx, color);
-  }
-
-  function wash(ctx, x, y, w, h, color, a) {
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
-    ctx.restore();
   }
 
   function glow(ctx, x, y, r, color, a) {
@@ -52,933 +120,1457 @@
     ctx.restore();
   }
 
-  function sky(ctx, dusk, smokeHeavy) {
-    var g = ctx.createLinearGradient(0, 0, 0, 280);
-    if (dusk) {
-      g.addColorStop(0, "#3A342C");
-      g.addColorStop(0.35, "#6A5344");
-      g.addColorStop(0.7, "#B18458");
-      g.addColorStop(1, "#D4B48A");
-    } else {
-      g.addColorStop(0, "#6A736C");
-      g.addColorStop(0.45, "#A89878");
-      g.addColorStop(1, "#C9B48A");
+  function keyGreen(img) {
+    var canvas = document.createElement("canvas");
+    var ctx, data, i, r, g, b;
+    canvas.width = img.width;
+    canvas.height = img.height;
+    ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    for (i = 0; i < data.data.length; i += 4) {
+      r = data.data[i];
+      g = data.data[i + 1];
+      b = data.data[i + 2];
+      if (g >= 108 && r <= 50 && b <= 50 && g >= r + 70 && g >= b + 70) data.data[i + 3] = 0;
+      else if (data.data[i + 3] && g >= 80 && r <= 60 && b <= 60 && g >= r + 35 && g >= b + 35) data.data[i + 1] = Math.max(r, b) + 10;
     }
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, Roak.W, 300);
-    glow(ctx, 790, 118, 70, "rgba(242,180,53,0.55)", 0.9);
-    ellipse(ctx, 790, 118, 22, 22, "#F2D59A");
-    if (smokeHeavy) {
-      wash(ctx, 0, 0, 420, 180, "#2E2A26", 0.18);
-    }
+    ctx.putImageData(data, 0, 0);
+    return shrinkCanvas(canvas, 384);
   }
 
-  function hills(ctx, y) {
-    ctx.beginPath();
-    ctx.moveTo(0, y + 40);
-    ctx.quadraticCurveTo(180, y - 18, 360, y + 16);
-    ctx.quadraticCurveTo(560, y + 48, 760, y + 8);
-    ctx.quadraticCurveTo(880, y - 10, 960, y + 24);
-    ctx.lineTo(960, y + 90);
-    ctx.lineTo(0, y + 90);
-    ctx.closePath();
-    fill(ctx, "#7A7368");
-    ctx.beginPath();
-    ctx.moveTo(0, y + 58);
-    ctx.quadraticCurveTo(220, y + 20, 480, y + 50);
-    ctx.quadraticCurveTo(740, y + 78, 960, y + 42);
-    ctx.lineTo(960, y + 110);
-    ctx.lineTo(0, y + 110);
-    ctx.closePath();
-    fill(ctx, "#8A8578");
-  }
-
-  function wheat(ctx, y, t, depth) {
-    var x, h, sway;
-    for (x = 0; x < Roak.W; x += depth > 2 ? 7 : 10) {
-      sway = reduced() ? 0 : Math.sin(t * 1.2 + x * 0.04) * 3;
-      h = 10 + ((x * 13) % 16) + depth * 3;
-      ctx.strokeStyle = (x + depth) % 3 ? "#C9A84C" : "#A67B3C";
-      ctx.lineWidth = depth > 2 ? 2.2 : 1.4;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(x + sway, y - h * 0.6, x + sway * 1.4, y - h);
-      ctx.stroke();
-    }
-  }
-
-  function hedges(ctx, y) {
-    var i, x;
-    for (i = 0; i < 9; i++) {
-      x = 20 + i * 108;
-      ellipse(ctx, x + 28, y + 10, 34, 16, C.mossDeep);
-      ellipse(ctx, x + 28, y, 28, 14, C.moss);
-      ellipse(ctx, x + 34, y - 6, 16, 10, "#6A7848");
-    }
-  }
-
-  function ground(ctx, y, color) {
-    var g = ctx.createLinearGradient(0, y, 0, Roak.H);
-    g.addColorStop(0, color);
-    g.addColorStop(1, "#3A322C");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, y, Roak.W, Roak.H - y);
-  }
-
-  function road(ctx, y, h) {
-    ctx.fillStyle = "#5A4E42";
-    ctx.beginPath();
-    ctx.moveTo(0, y + 8);
-    ctx.quadraticCurveTo(480, y - 6, 960, y + 10);
-    ctx.lineTo(960, y + h);
-    ctx.quadraticCurveTo(480, y + h + 10, 0, y + h - 4);
-    ctx.closePath();
-    ctx.fill();
-    wash(ctx, 0, y, Roak.W, 4, "#3A322C", 0.35);
-  }
-
-  function smoke(ctx, x, y, t, amount, dark) {
-    var i, k, sx, sy, r;
-    for (i = 0; i < amount; i++) {
-      k = reduced() ? (i / amount) * 0.7 : ((t * 0.28 + i / amount) % 1);
-      sy = y - k * 78;
-      sx = x + Math.sin(k * 6 + i) * 8 + k * 18;
-      r = 6 + k * 16;
-      ctx.save();
-      ctx.globalAlpha = 0.28 * (1 - k);
-      ellipse(ctx, sx, sy, r, r * 0.72, dark ? "#2E2A26" : "#8A8578");
-      ctx.restore();
-    }
-  }
-
-  function fire(ctx, x, y, t, strong) {
-    var flick = reduced() ? 1 : 0.86 + Math.sin(t * 9) * 0.14;
-    glow(ctx, x, y - 10, strong ? 46 : 32, "rgba(242,180,53,0.55)", 0.7);
-    ellipse(ctx, x, y, 16, 6, "#3A322C");
-    ctx.beginPath();
-    ctx.moveTo(x - 8, y);
-    ctx.quadraticCurveTo(x - 4, y - 18 * flick, x, y - 28 * flick);
-    ctx.quadraticCurveTo(x + 6, y - 16 * flick, x + 9, y);
-    ctx.closePath();
-    fill(ctx, flick > 0.95 ? "#F6D27A" : C.flame);
-    ctx.beginPath();
-    ctx.moveTo(x - 3, y);
-    ctx.quadraticCurveTo(x, y - 16 * flick, x + 3, y);
-    ctx.closePath();
-    fill(ctx, "#F6D27A");
-  }
-
-  function shadow(ctx, x, foot, w) {
-    ellipse(ctx, x, foot + 2, w, 6, "rgba(20,16,12,0.28)");
-  }
-
-  function idle(t, seed) {
-    if (reduced()) return 0;
-    return Math.sin(t * 2.1 + seed) * 2.2;
-  }
-
-  function pose(unit, t) {
-    var bob = idle(t, (unit && unit.row) || 0);
-    var lunge = 0;
-    var knock = 0;
-    if (unit && unit.lunge > 0) lunge = (unit.team === "hero" ? 1 : -1) * (unit.lunge / 0.16) * 16;
-    if (unit && unit.hurt > 0) knock = (unit.team === "hero" ? -1 : 1) * (unit.hurt / 0.18) * 8;
-    return { bob: bob, x: lunge + knock };
-  }
-
-  function body(ctx, x, y, w, h, color) {
-    roundRect(ctx, x, y, w, h, 6, color);
-  }
-
-  function head(ctx, x, y, skin, hair, hairH) {
-    ellipse(ctx, x, y, 11, 12, skin);
-    ctx.beginPath();
-    ctx.ellipse(x, y - 6, 12, hairH || 8, 0, Math.PI, 0);
-    fill(ctx, hair);
-    ellipse(ctx, x - 3.5, y + 1, 1.3, 1.6, C.ink);
-    ellipse(ctx, x + 3.5, y + 1, 1.3, 1.6, C.ink);
-  }
-
-  function grain(ctx) {
-    var i, x, y;
-    ctx.save();
-    ctx.globalAlpha = 0.05;
-    for (i = 0; i < 180; i++) {
-      x = (i * 97) % Roak.W;
-      y = (i * 53) % Roak.H;
-      ctx.fillStyle = i % 2 ? "#D8CFBA" : "#2E2A26";
-      ctx.fillRect(x, y, 18, 2);
-    }
-    ctx.restore();
-  }
-
-  function drawVallen(ctx, x, foot, unit, t) {
-    var p = pose(unit, t);
-    var X = x + p.x;
-    var y = foot + p.bob + (unit && unit.down ? 16 : 0);
-    var down = unit && unit.down;
-    shadow(ctx, X + 18, foot, 22);
-    ctx.save();
-    if (down) ctx.globalAlpha = 0.55;
-    body(ctx, X + 8, y - 34, 10, 18, C.soot);
-    body(ctx, X + 20, y - 34, 10, 18, "#3A322C");
-    body(ctx, X + 6, y - 68, 28, 36, "#5A4636");
-    rect(ctx, X + 6, y - 68, 28, 7, C.rust);
-    rect(ctx, X + 16, y - 58, 6, 14, C.mail);
-    head(ctx, X + 20, y - 80, C.skin, "#C9A84C", 9);
-    ellipse(ctx, X + 38, y - 52, 13, 16, "#8D5A32");
-    ellipse(ctx, X + 38, y - 52, 7, 9, C.steel);
-    if (!down) {
-      ctx.save();
-      ctx.translate(X + 40, y - 48);
-      ctx.rotate(unit && unit.lunge > 0 ? -0.7 : -0.2);
-      roundRect(ctx, 0, -22, 5, 34, 2, C.steel);
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  function drawRunlan(ctx, x, foot, unit, t) {
-    var p = pose(unit, t);
-    var X = x + p.x;
-    var y = foot + p.bob + (unit && unit.down ? 16 : 0);
-    var down = unit && unit.down;
-    shadow(ctx, X + 16, foot, 18);
-    ctx.save();
-    if (down) ctx.globalAlpha = 0.55;
-    body(ctx, X + 10, y - 36, 8, 22, C.soot);
-    body(ctx, X + 20, y - 36, 8, 22, "#3A322C");
-    body(ctx, X + 8, y - 74, 24, 40, C.green);
-    rect(ctx, X + 10, y - 70, 8, 16, C.greenLit);
-    head(ctx, X + 20, y - 86, C.skin, "#8A8578", 10);
-    ellipse(ctx, X + 20, y - 96, 14, 8, C.green);
-    if (!down) {
-      ctx.strokeStyle = C.ochre;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(X + 34, y - 78);
-      ctx.quadraticCurveTo(X + (unit && unit.lunge > 0 ? 52 : 44), y - 52, X + 34, y - 26);
-      ctx.stroke();
-      ctx.strokeStyle = C.bone;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(X + 34, y - 78);
-      ctx.lineTo(X + 34, y - 26);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  function drawCalypsa(ctx, x, foot, unit, t) {
-    var p = pose(unit, t);
-    var X = x + p.x;
-    var y = foot + p.bob + (unit && unit.down ? 14 : 0);
-    var down = unit && unit.down;
-    shadow(ctx, X + 16, foot, 18);
-    ctx.save();
-    if (down) ctx.globalAlpha = 0.55;
-    body(ctx, X + 10, y - 32, 9, 18, "#3E4A4C");
-    body(ctx, X + 20, y - 32, 9, 18, C.slate);
-    ctx.beginPath();
-    ctx.moveTo(X + 6, y - 30);
-    ctx.lineTo(X + 34, y - 30);
-    ctx.lineTo(X + 30, y - 68);
-    ctx.lineTo(X + 10, y - 68);
-    ctx.closePath();
-    fill(ctx, "#6E7C78");
-    rect(ctx, X + 8, y - 68, 24, 8, C.bone);
-    head(ctx, X + 20, y - 80, C.skin, "#C9A84C", 11);
-    ellipse(ctx, X + 20, y - 90, 13, 6, "#E6D59A");
-    roundRect(ctx, X + 32, y - 48, 8, 10, 2, "#5E5348");
-    if (unit && unit.lunge > 0 && !down) {
-      glow(ctx, X + 40, y - 58, 16, "rgba(138,160,162,0.8)", 0.8);
-    }
-    ctx.restore();
-  }
-
-  function drawVan(ctx, x, foot, unit, t) {
-    var p = pose(unit, t);
-    var X = x + p.x;
-    var y = foot + p.bob + (unit && unit.down ? 16 : 0);
-    var down = unit && unit.down;
-    var lit = reduced() || Math.sin(t * 4) > -0.2;
-    shadow(ctx, X + 20, foot, 24);
-    ctx.save();
-    if (down) ctx.globalAlpha = 0.55;
-    body(ctx, X + 8, y - 32, 12, 18, C.char);
-    body(ctx, X + 22, y - 32, 12, 18, "#241E1A");
-    body(ctx, X + 4, y - 72, 36, 42, "#2E2A28");
-    rect(ctx, X + 8, y - 68, 28, 28, "#3A342E");
-    glow(ctx, X + 22, y - 54, 14, "rgba(242,180,53,0.7)", lit ? 0.85 : 0.4);
-    ellipse(ctx, X + 22, y - 54, 5, 6, lit ? C.flame : "#A67B3C");
-    head(ctx, X + 22, y - 86, "#A07858", "#2A241E", 10);
-    rect(ctx, X + 14, y - 78, 16, 5, "#6A5438");
-    if (!down) {
-      roundRect(ctx, X + 40, y - (unit && unit.lunge > 0 ? 86 : 70), 6, 42, 2, "#6A5A4A");
-      roundRect(ctx, X + 34, y - (unit && unit.lunge > 0 ? 90 : 74), 18, 8, 2, C.steel);
-    }
-    ctx.restore();
-  }
-
-  function drawOutrider(ctx, x, foot, unit, t) {
-    var p = pose(unit, t);
-    var X = x + p.x;
-    var y = foot + p.bob + (unit && unit.down ? 14 : 0);
-    shadow(ctx, X + 16, foot, 18);
-    ctx.save();
-    if (unit && unit.down) ctx.globalAlpha = 0.45;
-    body(ctx, X + 10, y - 30, 8, 16, "#3A322C");
-    body(ctx, X + 20, y - 30, 8, 16, C.char);
-    body(ctx, X + 8, y - 60, 24, 32, "#5A3A32");
-    rect(ctx, X + 8, y - 60, 24, 6, C.rust);
-    head(ctx, X + 20, y - 72, C.skinDeep, C.char, 8);
-    if (!(unit && unit.down)) roundRect(ctx, X - 4, y - 56, 18, 4, 2, C.steel);
-    ctx.restore();
-  }
-
-  function drawHound(ctx, x, foot, unit, t) {
-    var p = pose(unit, t);
-    var X = x + p.x;
-    var y = foot + p.bob * 0.4 + (unit && unit.down ? 8 : 0);
-    shadow(ctx, X + 20, foot, 22);
-    ctx.save();
-    if (unit && unit.down) ctx.globalAlpha = 0.45;
-    ellipse(ctx, X + 20, y - 16, 22, 10, "#5A4636");
-    ellipse(ctx, X + 36, y - 22, 9, 8, "#4A3A2E");
-    rect(ctx, X + 8, y - 12, 5, 10, C.char);
-    rect(ctx, X + 28, y - 12, 5, 10, C.char);
-    ctx.restore();
-  }
-
-  function drawBrute(ctx, x, foot, unit, t) {
-    var p = pose(unit, t);
-    var X = x + p.x;
-    var y = foot + p.bob + (unit && unit.down ? 14 : 0);
-    shadow(ctx, X + 20, foot, 24);
-    ctx.save();
-    if (unit && unit.down) ctx.globalAlpha = 0.45;
-    body(ctx, X + 8, y - 30, 12, 16, C.char);
-    body(ctx, X + 22, y - 30, 12, 16, "#241C18");
-    body(ctx, X + 4, y - 70, 36, 42, "#3A3834");
-    rect(ctx, X + 8, y - 64, 12, 16, "#5A5E60");
-    head(ctx, X + 22, y - 82, C.skinDeep, "#1C1916", 8);
-    if (!(unit && unit.down)) roundRect(ctx, X - 6, y - (unit && unit.lunge > 0 ? 86 : 64), 5, 48, 2, "#8A8178");
-    ctx.restore();
-  }
-
-  function drawBearer(ctx, x, foot, unit, t) {
-    var p = pose(unit, t);
-    var X = x + p.x;
-    var y = foot + p.bob + (unit && unit.down ? 14 : 0);
-    shadow(ctx, X + 16, foot, 18);
-    ctx.save();
-    if (unit && unit.down) ctx.globalAlpha = 0.45;
-    body(ctx, X + 10, y - 32, 8, 18, C.char);
-    body(ctx, X + 20, y - 32, 8, 18, "#2A2420");
-    body(ctx, X + 8, y - 74, 24, 44, "#2C2628");
-    rect(ctx, X + 8, y - 74, 24, 10, "#4A3048");
-    head(ctx, X + 20, y - 86, C.skinDeep, C.ink, 8);
-    glow(ctx, X + 16, y - 52, 10, "rgba(110,90,138,0.8)", 0.7);
-    ellipse(ctx, X + 16, y - 52, 3, 3, C.violet);
-    if (!(unit && unit.down)) {
-      roundRect(ctx, X - 4, y - 96, 4, 70, 2, C.soot);
-      roundRect(ctx, X - 16, y - 92, 16, 12, 2, "#3A3044");
-      glow(ctx, X - 8, y - 86, 10, "rgba(110,90,138,0.7)", 0.65);
-    }
-    ctx.restore();
-  }
-
-  function drawKael(ctx, x, foot, unit, t) {
-    var p = pose(unit, t);
-    var X = x + p.x;
-    var y = foot + p.bob + (unit && unit.down ? 18 : 0);
-    var phase2 = unit && unit.phase === 2;
-    shadow(ctx, X + 24, foot, 30);
-    ctx.save();
-    if (unit && unit.down) ctx.globalAlpha = 0.45;
-    body(ctx, X + 10, y - 38, 12, 22, "#3A3834");
-    body(ctx, X + 26, y - 38, 12, 22, "#2A2824");
-    body(ctx, X + 4, y - 92, 42, 56, "#4A4844");
-    rect(ctx, X + 8, y - 88, 34, 18, "#5A5854");
-    ellipse(ctx, X + 25, y - 78, 8, 8, "#2E2A26");
-    ctx.strokeStyle = "#1A1714";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(X + 25, y - 78, 8, 0, Math.PI * 2);
-    ctx.stroke();
-    head(ctx, X + 25, y - 108, "#B8A898", "#2A2420", 8);
-    if (phase2) {
-      glow(ctx, X + 25, y - 108, 16, "rgba(110,90,138,0.85)", 0.8);
-      ellipse(ctx, X + 21, y - 108, 2.2, 2.2, C.violet);
-      ellipse(ctx, X + 29, y - 108, 2.2, 2.2, C.violet);
-    }
-    ctx.beginPath();
-    ctx.moveTo(X + 2, y - 70);
-    ctx.lineTo(X + 48, y - 70);
-    ctx.lineTo(X + 44, y - 28);
-    ctx.lineTo(X + 6, y - 28);
-    ctx.closePath();
-    fill(ctx, "#6A6460");
-    if (!(unit && unit.down)) {
-      ctx.save();
-      ctx.translate(X + 48, y - 70);
-      ctx.rotate(unit && unit.lunge > 0 ? -0.9 : -0.35);
-      roundRect(ctx, 0, -8, 8, 62, 2, phase2 ? "#6E5A8A" : "#8A8680");
-      if (phase2) glow(ctx, 4, 20, 18, "rgba(110,90,138,0.7)", 0.7);
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  function drawFollower(ctx, x, foot, unit, t, pool) {
-    var p = pose(unit, t);
-    var X = x + p.x;
-    var y = foot + p.bob + (unit && unit.down ? 12 : 0);
-    var cloak = pool === "bow" ? C.moss : pool === "herb" ? C.slate : pool === "ward" ? "#5A4636" : "#6A5340";
-    shadow(ctx, X + 14, foot, 16);
-    ctx.save();
-    if (unit && (unit.down || unit.dead)) ctx.globalAlpha = 0.4;
-    body(ctx, X + 8, y - 28, 7, 16, C.soot);
-    body(ctx, X + 16, y - 28, 7, 16, "#3A322C");
-    body(ctx, X + 6, y - 58, 22, 32, cloak);
-    head(ctx, X + 17, y - 70, C.skin, C.hair, 8);
-    if (!(unit && unit.down)) {
-      if (pool === "spear") roundRect(ctx, X + 28, y - 78, 3, 52, 1, C.timber);
-      if (pool === "bow") {
-        ctx.strokeStyle = C.ochre;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(X + 28, y - 64);
-        ctx.quadraticCurveTo(X + 38, y - 46, X + 28, y - 28);
-        ctx.stroke();
+  function trimCanvas(src) {
+    var ctx, data, w, h, x, y, i, minX, minY, maxX, maxY, out, octx;
+    if (!src || !src.getContext) return src;
+    w = src.width;
+    h = src.height;
+    ctx = src.getContext("2d");
+    data = ctx.getImageData(0, 0, w, h).data;
+    minX = w;
+    minY = h;
+    maxX = 0;
+    maxY = 0;
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        i = (y * w + x) * 4;
+        if (data[i + 3] > 24) {
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+        }
       }
-      if (pool === "herb") roundRect(ctx, X + 26, y - 42, 8, 8, 2, C.bone);
-      if (pool === "ward") roundRect(ctx, X + 26, y - 52, 4, 22, 1, C.steel);
     }
-    ctx.restore();
+    if (maxX < minX || maxY < minY) return src;
+    out = document.createElement("canvas");
+    out.width = Math.max(1, maxX - minX + 1);
+    out.height = Math.max(1, maxY - minY + 1);
+    octx = out.getContext("2d");
+    octx.drawImage(src, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+    return out;
   }
 
-  var drawers = {
-    vallen: drawVallen,
-    runlan: drawRunlan,
-    calypsa: drawCalypsa,
-    van: drawVan,
-    outrider: drawOutrider,
-    hound: drawHound,
-    brute: drawBrute,
-    bearer: drawBearer,
-    kael: drawKael
+  function measureFeet(canvas) {
+    var ctx, data, y, x, i, count, minCount;
+    if (!canvas || !canvas.getContext) return 0;
+    ctx = canvas.getContext("2d");
+    data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    minCount = Math.max(8, Math.round(canvas.width * 0.035));
+    for (y = canvas.height - 1; y >= 0; y--) {
+      count = 0;
+      for (x = 0; x < canvas.width; x++) {
+        i = (y * canvas.width + x) * 4;
+        if (data[i + 3] > 24) count += 1;
+      }
+      if (count >= minCount) return (canvas.height - 1 - y) / canvas.height;
+    }
+    return 0;
+  }
+
+  function shrinkCanvas(src, maxH) {
+    var scale, out, octx;
+    if (!src || src.height <= maxH) return src;
+    scale = maxH / src.height;
+    out = document.createElement("canvas");
+    out.width = Math.max(1, Math.round(src.width * scale));
+    out.height = maxH;
+    octx = out.getContext("2d");
+    octx.imageSmoothingEnabled = true;
+    octx.drawImage(src, 0, 0, out.width, out.height);
+    return out;
+  }
+
+  function loadOne(key, src) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () {
+        images[key] = img;
+        resolve(key);
+      };
+      img.onerror = function () { resolve(key); };
+      img.src = src;
+    });
+  }
+
+  function keyNext(keys, index) {
+    return new Promise(function (resolve) {
+      function step(i) {
+        var key = keys[i];
+        if (i >= keys.length) {
+          resolve();
+          return;
+        }
+        if (key && (key.charAt(0) === "c" || key.charAt(0) === "u" || key.charAt(0) === "g" || key.charAt(0) === "b") && images[key]) {
+          keyed[key] = keyGreen(images[key]);
+          if (key.charAt(0) === "g" || key.charAt(0) === "b") keyed[key] = trimCanvas(keyed[key]);
+          if (key.charAt(0) !== "g" && key.charAt(0) !== "b") footPad[key] = measureFeet(keyed[key]);
+        }
+        window.setTimeout(function () { step(i + 1); }, 0);
+      }
+      step(index || 0);
+    });
+  }
+
+  Roak.loadArt = function () {
+    var jobs = [];
+    var key;
+    var cutKeys = [];
+    for (key in files) {
+      jobs.push(loadOne(key, files[key]));
+      if (key.charAt(0) === "c" || key.charAt(0) === "u" || key.charAt(0) === "g" || key.charAt(0) === "b") cutKeys.push(key);
+    }
+    return Promise.all(jobs).then(function () {
+      return keyNext(cutKeys, 0);
+    }).then(function () {
+      makeBeastThumbs();
+      ready = true;
+    });
   };
 
-  function drawActor(ctx, id, x, foot, unit, t) {
-    var fn = drawers[id];
-    if (fn) fn(ctx, x, foot, unit, t);
-    else if (id === "spear" || id === "bow" || id === "herb" || id === "ward") drawFollower(ctx, x, foot, unit, t, id);
+  function cover(ctx, img, t, still) {
+    var scale, w, h, x, y, drift, zoom;
+    if (!img) {
+      ctx.fillStyle = C.char;
+      ctx.fillRect(0, 0, Roak.W, Roak.H);
+      return;
+    }
+    zoom = still || reduced() ? 1 : 1.045 + Math.sin((t || 0) * 0.07) * 0.012;
+    drift = still || reduced() ? 0 : Math.sin((t || 0) * 0.11) * 12;
+    scale = Math.max(Roak.W / img.width, Roak.H / img.height) * zoom;
+    w = img.width * scale;
+    h = img.height * scale;
+    x = (Roak.W - w) / 2 + drift;
+    y = (Roak.H - h) / 2 + (still || reduced() ? 0 : Math.sin((t || 0) * 0.09) * 6);
+    ctx.drawImage(img, x, y, w, h);
+  }
+
+  function drawAir(ctx, t, mood) {
+    var i, m, x, y, a;
+    if (reduced()) return;
+    ctx.save();
+    for (i = 0; i < 5; i++) {
+      x = ((t * (8 + i * 3) + i * 180) % (Roak.W + 220)) - 110;
+      y = 36 + i * 22 + Math.sin(t * 0.4 + i) * 6;
+      ctx.fillStyle = mood === "pit" ? "rgba(110,90,138,0.10)" : "rgba(216,207,186,0.10)";
+      ctx.beginPath();
+      ctx.ellipse(x, y, 70 + i * 8, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (Roak.motes) {
+      for (i = 0; i < Roak.motes.length; i++) {
+        m = Roak.motes[i];
+        a = 0.18 + m.s * 0.28;
+        ctx.fillStyle = mood === "home" ? "rgba(201,168,76," + a + ")" : mood === "pit" ? "rgba(110,90,138," + a + ")" : "rgba(216,207,186," + a + ")";
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = "rgba(46,42,38,0.08)";
+    for (i = 0; i < 7; i++) {
+      x = (i * 150 + Math.sin(t * 1.3 + i) * 18) % Roak.W;
+      ctx.fillRect(x, 430 + Math.sin(t * 1.8 + i) * 5, 90, 18);
+    }
+    ctx.restore();
+  }
+
+  function drawSmoke(ctx, x, y, t) {
+    var i, rise, a;
+    if (reduced()) return;
+    ctx.save();
+    for (i = 0; i < 6; i++) {
+      rise = ((t * 18 + i * 16) % 70);
+      a = 0.28 * (1 - rise / 70);
+      ctx.fillStyle = "rgba(138,133,120," + a + ")";
+      ctx.beginPath();
+      ctx.ellipse(x + Math.sin(t + i) * 6, y - rise, 10 + rise * 0.16, 7 + rise * 0.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawBird(ctx, x, y, flap, scale) {
+    var s = scale || 1;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.strokeStyle = "rgba(46,42,38,0.72)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-7, 0);
+    ctx.quadraticCurveTo(-3, -4 - flap * 5, 0, 0);
+    ctx.quadraticCurveTo(3, -4 - flap * 5, 7, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawWheatBand(ctx, t, x0, x1, yBase, rows, tint) {
+    var i, x, h, sway, n;
+    if (reduced()) return;
+    ctx.save();
+    ctx.strokeStyle = tint || "rgba(201,168,76,0.55)";
+    ctx.lineWidth = 1.8;
+    n = Math.max(8, Math.floor((x1 - x0) / 14));
+    for (i = 0; i < n; i++) {
+      x = x0 + (i + 0.5) * ((x1 - x0) / n);
+      h = 16 + (i % 5) * 3;
+      sway = Math.sin(t * 1.7 + i * 0.55) * 5;
+      ctx.beginPath();
+      ctx.moveTo(x, yBase);
+      ctx.quadraticCurveTo(x + sway * 0.4, yBase - h * 0.55, x + sway, yBase - h);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawDust(ctx, t, y) {
+    var i, x, a;
+    if (reduced()) return;
+    ctx.save();
+    for (i = 0; i < 10; i++) {
+      x = ((t * (18 + i * 3) + i * 92) % (Roak.W + 40)) - 20;
+      a = 0.10 + (i % 3) * 0.04;
+      ctx.fillStyle = "rgba(166,123,60," + a + ")";
+      ctx.beginPath();
+      ctx.ellipse(x, y + Math.sin(t * 1.4 + i) * 4, 10 + i, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawClouds(ctx, t, mood) {
+    var i, x, y;
+    if (reduced()) return;
+    ctx.save();
+    for (i = 0; i < 4; i++) {
+      x = ((t * (6 + i * 2) + i * 240) % (Roak.W + 280)) - 140;
+      y = 28 + i * 18;
+      ctx.fillStyle = mood === "pit" ? "rgba(110,90,138,0.12)" : mood === "winter" ? "rgba(216,207,186,0.16)" : "rgba(216,207,186,0.14)";
+      ctx.beginPath();
+      ctx.ellipse(x, y, 86 + i * 10, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawRiverSheen(ctx, t, pts) {
+    var i, p, shift;
+    if (reduced() || !pts) return;
+    ctx.save();
+    ctx.strokeStyle = "rgba(138,160,162,0.38)";
+    ctx.lineWidth = 2;
+    for (i = 0; i < pts.length; i++) {
+      p = pts[i];
+      shift = Math.sin(t * 1.3 + i) * 6;
+      ctx.beginPath();
+      ctx.moveTo(p.x + shift, p.y);
+      ctx.quadraticCurveTo(p.x + 18 + shift, p.y + 4, p.x + 36 + shift, p.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawWindowFlicker(ctx, t, spots) {
+    var i, s, a;
+    if (!spots) return;
+    ctx.save();
+    for (i = 0; i < spots.length; i++) {
+      s = spots[i];
+      a = reduced() ? 0.22 : 0.16 + Math.sin(t * 2.1 + i * 1.7) * 0.08;
+      glow(ctx, s.x, s.y, s.r || 16, "rgba(242,180,53,0.85)", a);
+    }
+    ctx.restore();
+  }
+
+  function drawBannerCloth(ctx, t, x, y, w, h) {
+    var flap = reduced() ? 0 : Math.sin(t * 2.4) * 4;
+    ctx.save();
+    ctx.fillStyle = "rgba(90,70,54,0.55)";
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + w * 0.5, y + 4 + flap, x + w, y + flap);
+    ctx.lineTo(x + w, y + h + flap * 0.4);
+    ctx.quadraticCurveTo(x + w * 0.5, y + h + 3, x, y + h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawFireGlow(ctx, t, x, y) {
+    var pulse = reduced() ? 0.42 : 0.34 + Math.sin(t * 3.2) * 0.12;
+    glow(ctx, x, y, 58, "rgba(242,180,53,0.85)", pulse);
+    glow(ctx, x + 18, y + 10, 36, "rgba(126,59,44,0.7)", pulse * 0.85);
+  }
+
+  function drawRoadScenery(ctx, t, regionId) {
+    var i, flap;
+    drawClouds(ctx, t, regionId === "spires" || regionId === "pit" ? "winter" : regionId);
+    if (regionId === "greenfields") {
+      drawWheatBand(ctx, t, 8, 250, 500, 4, "rgba(201,168,76,0.42)");
+      drawWheatBand(ctx, t, 710, 952, 500, 4, "rgba(201,168,76,0.42)");
+      drawDust(ctx, t, 468);
+      if (!reduced()) {
+        for (i = 0; i < 4; i++) {
+          flap = Math.sin(t * 8 + i);
+          drawBird(ctx, ((t * (22 + i * 4) + i * 180) % (Roak.W + 80)) - 40, 78 + i * 16, flap, 0.9);
+        }
+      }
+    } else if (regionId === "forest") {
+      if (!reduced()) {
+        for (i = 0; i < 3; i++) {
+          flap = Math.sin(t * 7 + i);
+          drawBird(ctx, ((t * 16 + i * 220) % (Roak.W + 60)) - 30, 70 + i * 20, flap, 0.8);
+        }
+      }
+      drawSmoke(ctx, 720, 210, t);
+    } else if (regionId === "demesne") {
+      drawSmoke(ctx, 690, 118, t);
+      drawSmoke(ctx, 724, 108, t);
+      if (!reduced()) {
+        ctx.fillStyle = "rgba(216,207,186,0.10)";
+        for (i = 0; i < 8; i++) {
+          ctx.beginPath();
+          ctx.ellipse(((t * 10 + i * 120) % (Roak.W + 80)) - 40, 250 + Math.sin(t + i) * 10, 70, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (regionId === "spires") {
+      drawSmoke(ctx, 612, 318, t);
+      if (!reduced()) {
+        ctx.strokeStyle = "rgba(216,207,186,0.18)";
+        ctx.lineWidth = 1.5;
+        for (i = 0; i < 6; i++) {
+          ctx.beginPath();
+          ctx.moveTo(40 + i * 30, 430 + Math.sin(t * 1.6 + i) * 3);
+          ctx.lineTo(120 + i * 30, 434 + Math.sin(t * 1.6 + i) * 3);
+          ctx.stroke();
+        }
+      }
+    } else if (regionId === "pit") {
+      drawAir(ctx, t, "pit");
+    }
+    drawAir(ctx, t, regionId === "pit" ? "pit" : regionId === "greenfields" ? "home" : "battle");
+  }
+
+  function drawHomeScenery(ctx, t, siteId) {
+    var i, flap;
+    drawClouds(ctx, t, "home");
+    drawWheatBand(ctx, t, 0, 210, 528, 3, "rgba(201,168,76,0.58)");
+    drawWheatBand(ctx, t, 750, 960, 528, 3, "rgba(201,168,76,0.58)");
+    if (siteId === "hartwick") {
+      drawRiverSheen(ctx, t, [{ x: 168, y: 168 }, { x: 248, y: 248 }, { x: 620, y: 176 }, { x: 742, y: 268 }]);
+      drawSmoke(ctx, 214, 118, t);
+      drawSmoke(ctx, 468, 96, t);
+      drawSmoke(ctx, 792, 86, t);
+      drawBannerCloth(ctx, t, 118, 292, 34, 16);
+      drawBannerCloth(ctx, t, 812, 318, 38, 18);
+      drawWindowFlicker(ctx, t, [
+        { x: 168, y: 168, r: 14 }, { x: 292, y: 148, r: 14 }, { x: 508, y: 132, r: 16 },
+        { x: 742, y: 168, r: 18 }, { x: 214, y: 392, r: 14 }, { x: 748, y: 404, r: 14 }
+      ]);
+    } else if (siteId === "crownhaven") {
+      drawRiverSheen(ctx, t, [{ x: 176, y: 176 }, { x: 250, y: 250 }, { x: 690, y: 188 }, { x: 760, y: 270 }]);
+      drawSmoke(ctx, 742, 78, t);
+      drawSmoke(ctx, 788, 92, t);
+      drawSmoke(ctx, 818, 70, t);
+      drawSmoke(ctx, 700, 110, t);
+      drawFireGlow(ctx, t, 768, 118);
+      drawFireGlow(ctx, t, 812, 96);
+      drawWindowFlicker(ctx, t, [{ x: 742, y: 168, r: 22 }, { x: 790, y: 150, r: 16 }]);
+    } else {
+      drawRiverSheen(ctx, t, [{ x: 168, y: 176 }, { x: 246, y: 248 }, { x: 688, y: 186 }, { x: 758, y: 268 }]);
+      drawSmoke(ctx, 198, 128, t);
+      drawSmoke(ctx, 742, 108, t);
+      drawWindowFlicker(ctx, t, [{ x: 748, y: 168, r: 16 }, { x: 214, y: 392, r: 12 }]);
+    }
+    if (!reduced()) {
+      for (i = 0; i < 3; i++) {
+        flap = Math.sin(t * 7.4 + i);
+        drawBird(ctx, ((t * (14 + i * 3) + i * 260) % (Roak.W + 70)) - 30, 54 + i * 14, flap, 0.75);
+      }
+    }
+    drawAir(ctx, t, "home");
+  }
+
+  function hashSeed(text) {
+    var s = 0;
+    var i;
+    var str = String(text || "");
+    for (i = 0; i < str.length; i++) s = (s * 33 + str.charCodeAt(i)) % 997;
+    return s * 0.017;
+  }
+
+  function smooth01(u) {
+    if (u <= 0) return 0;
+    if (u >= 1) return 1;
+    return u * u * (3 - 2 * u);
+  }
+
+  function idleBreath(t, rate, seed) {
+    var s = Math.sin(t * rate + seed);
+    return s < 0 ? -Math.pow(-s, 0.88) : Math.pow(s, 0.88);
+  }
+
+  function idleStance(t, seed, period) {
+    var cycle = (t + seed * 2.4) / period;
+    var f = cycle - Math.floor(cycle);
+    if (f < 0.4) return -1;
+    if (f < 0.5) return -1 + 2 * smooth01((f - 0.4) / 0.1);
+    if (f < 0.9) return 1;
+    return 1 - 2 * smooth01((f - 0.9) / 0.1);
+  }
+
+  function idleProfile(unit, id) {
+    var kind = (unit && (unit.kind || unit.id)) || id || "";
+    if (kind === "hound" || kind === "stalker" || kind === "ironboar" || kind === "bellows") {
+      return { rate: 2.35, breath: 0.02, pant: 0.01, shift: 0.35, hold: 4.4, rot: 0.003 };
+    }
+    if (kind === "husk" || kind === "thrall") {
+      return { rate: 0.92, breath: 0.012, shift: 0.4, hold: 6.8, rot: 0.004 };
+    }
+    if (kind === "golem" || kind === "briar") {
+      return { rate: 0.68, breath: 0.01, shift: 0.2, hold: 7.6, rot: 0.002 };
+    }
+    if (kind === "aetherion" || kind === "vorthak") {
+      return { rate: 1.02, breath: 0.018, shift: 0, hold: 8, rot: 0, hover: 1.3 };
+    }
+    if ((unit && unit.boss) || kind === "kael" || kind === "seraphiel" || kind === "durgan" || kind === "roak" || kind === "noctheris") {
+      return { rate: 1.12, breath: 0.014, shift: 0.3, hold: 6.2, rot: 0.003 };
+    }
+    if (unit && unit.team === "enemy") return { rate: 1.32, breath: 0.016, shift: 0.4, hold: 5.4, rot: 0.0035 };
+    return { rate: 1.28, breath: 0.015, shift: 0.35, hold: 5.8, rot: 0.003 };
+  }
+
+  function pose(unit, t, battle, id) {
+    if (unit && unit.stagePose) return unit.stagePose;
+    var seed = hashSeed((unit && (unit.id || unit.name)) || id) + ((unit && unit.row) || 0) * 0.4;
+    var profile = idleProfile(unit, id);
+    var breath = reduced() ? 0 : idleBreath(t, profile.rate, seed);
+    var pant = profile.pant && !reduced() ? Math.sin(t * profile.rate * 2.05 + seed) : 0;
+    var face = unit && unit.team === "enemy" ? -1 : 1;
+    var x = 0;
+    var y = profile.hover && !reduced() ? Math.sin(t * profile.rate * 0.62 + seed) * profile.hover : 0;
+    var scaleX = 1 - breath * profile.breath * 0.35 - pant * (profile.pant || 0) * 0.3;
+    var scaleY = 1 + breath * profile.breath + pant * (profile.pant || 0);
+    var rot = 0;
+    var lean = 0;
+    var acting = battle && unit && battle.actor === unit.id;
+    var wind;
+    var hit;
+    var dash;
+    if (unit && (unit.down || unit.dead)) {
+      return { x: 0, y: 0, scaleX: 1, scaleY: 0.92, rot: 0, lean: 0 };
+    }
+    if (unit && unit.ready > 0) {
+      wind = Math.min(1, unit.ready / 0.56);
+      x -= face * 14 * wind;
+      lean = -face * 0.14 * wind;
+      scaleY *= 1 - 0.08 * wind;
+      scaleX *= 1 + 0.06 * wind;
+    }
+    if (acting && battle.phase === "strike") {
+      dash = unit.travelDur ? Math.min(1, (unit.travel || 0) / unit.travelDur) : 1;
+      lean = face * (0.08 + 0.14 * dash);
+      scaleX *= 1.05 + 0.06 * dash;
+      scaleY *= 0.97 - 0.04 * dash;
+      if (battle.impact && battle.impact.landed) {
+        lean = face * 0.18;
+        scaleX *= 1.08;
+        scaleY *= 0.92;
+      }
+    } else if (acting && battle.phase === "recover") {
+      lean = face * 0.05;
+    }
+    if (unit && unit.hurt > 0) {
+      hit = unit.hurt / 0.4;
+      x -= face * 20 * hit;
+      y += 4 * hit;
+      rot -= face * 0.16 * hit;
+      scaleX *= 1 + 0.1 * hit;
+      scaleY *= 1 - 0.12 * hit;
+    }
+    return { x: x, y: y, scaleX: scaleX, scaleY: scaleY, rot: rot, lean: lean };
+  }
+
+  function cutKey(id, name) {
+    if (name === "Bellows-hound") return "cBellows";
+    if (name === "Iron-boar") return "cIronboar";
+    if (name === "Black patrol") return "cPatrol";
+    if (name === "Black-steel warden") return "cBlackwarden";
+    if (name === "Spire-witch") return "cSpirewitch";
+    if (name === "Anvil sentinel") return "cGolem";
+    if (id === "runlan") return "cRunlan";
+    if (id === "calypsa") return "cCalypsa";
+    if (id === "vallen") return "cVallen";
+    if (id === "van") return "cVan";
+    if (id === "kael") return "cKael";
+    if (id === "outrider" || id === "whisper") return "cOutrider";
+    if (id === "hound" || id === "crow" || id === "spider") return "cHound";
+    if (id === "brute" || id === "boar") return "cBrute";
+    if (id === "reeve") return "cReeve";
+    if (id === "bearer") return "cBearer";
+    if (id === "husk" || id === "hollow" || id === "strawman" || id === "sludge" || id === "hearthwraith") return "cHusk";
+    if (id === "thrall") return "cThrall";
+    if (id === "briar") return "cBriar";
+    if (id === "warden") return "cWarden";
+    if (id === "bladesinger") return "cBladesinger";
+    if (id === "thorn") return "cThorn";
+    if (id === "reaver") return "cReaver";
+    if (id === "golem") return "cGolem";
+    if (id === "stalker") return "cStalker";
+    if (id === "seraphiel") return "cSeraphiel";
+    if (id === "aetherion") return "cAetherion";
+    if (id === "vorthak") return "cVorthak";
+    if (id === "durgan") return "cDurgan";
+    if (id === "roak") return "cRoak";
+    if (id === "noctheris") return "cNoctheris";
+    return "cFollower";
+  }
+
+  function battleBg(nodeId) {
+    var node = Roak.nodeById ? Roak.nodeById(nodeId) : null;
+    var region = node && node.region;
+    if (nodeId === "kael") return images.kaelScene;
+    if (region === "forest") return images.forest;
+    if (region === "demesne") return images.moors;
+    if (region === "spires") return images.spires;
+    if (region === "pit") return images.pit;
+    return images.battle;
+  }
+
+  function unitHeight(kind) {
+    if (kind === "roak") return 196;
+    if (kind === "noctheris") return 188;
+    if (kind === "kael" || kind === "seraphiel") return 176;
+    if (kind === "aetherion" || kind === "vorthak") return 168;
+    if (kind === "durgan") return 142;
+    if (kind === "golem") return 156;
+    if (kind === "briar") return 108;
+    if (kind === "van") return 150;
+    return 126;
+  }
+
+  function gearKey(id) {
+    if (!id) return null;
+    return "g" + id.charAt(0).toUpperCase() + id.slice(1);
+  }
+
+  function unarmedKey(id) {
+    if (id === "runlan") return "uRunlan";
+    if (id === "calypsa") return "uCalypsa";
+    if (id === "vallen") return "uVallen";
+    if (id === "van") return "uVan";
+    return null;
+  }
+
+  function defaultWeapon(id) {
+    if (id === "runlan") return "bow";
+    if (id === "calypsa" || id === "vallen") return "blade";
+    if (id === "van") return "mace";
+    return null;
+  }
+
+  function heroLoadout(unit, id) {
+    return {
+      weaponId: unit && unit.weaponId,
+      armorId: unit && unit.armorId,
+      dressed: !!(unit && (unit.weaponId || unit.armorId))
+    };
+  }
+
+  var lookState = {};
+  var bladeWeapons = {
+    blade: 1, sun: 1, companyblade: 1, moonblade: 1, aetherfang: 1,
+    moonwhisper: 1, reaverblade: 1, vorthakfang: 1, blacksteel: 1
+  };
+
+  function lookFile(name) {
+    return "art/looks/" + name + ".jpg?v=47";
+  }
+
+  function requestLook(name) {
+    var img;
+    if (!name || lookState[name]) return;
+    lookState[name] = "loading";
+    img = new Image();
+    img.onload = function () {
+      keyed["look:" + name] = keyGreen(img);
+      footPad["look:" + name] = measureFeet(keyed["look:" + name]);
+      lookState[name] = "ready";
+    };
+    img.onerror = function () {
+      lookState[name] = "missing";
+    };
+    img.src = lookFile(name);
+  }
+
+  function lookReady(name) {
+    if (!name) return false;
+    if (lookState[name] === "ready" && keyed["look:" + name]) return true;
+    requestLook(name);
+    return false;
+  }
+
+  function dressedLookKey(id, load) {
+    var names = [];
+    var weapon = load.weaponId;
+    var armor = load.armorId;
+    var i;
+    if (!load.dressed) return null;
+    if (weapon && armor) names.push(id + "-" + weapon + "-" + armor);
+    if (weapon && armor && bladeWeapons[weapon]) names.push(id + "-blade-" + armor);
+    if (armor) names.push(id + "-" + armor);
+    if (weapon) names.push(id + "-" + weapon);
+    for (i = 0; i < names.length; i++) {
+      if (lookReady(names[i])) return "look:" + names[i];
+    }
+    return null;
+  }
+
+  function drawGearPiece(ctx, key, x, y, h, rot, grip) {
+    var img = keyed[key] || images[key];
+    var w;
+    if (!img) return;
+    w = h * (img.width / img.height);
+    ctx.save();
+    ctx.translate(x, y);
+    if (rot) ctx.rotate(rot);
+    if (grip === "base") ctx.drawImage(img, -w / 2, -h, w, h);
+    else ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+
+  function drawHeroGear(ctx, id, w, h, load) {
+    var armor = load.armorId;
+    var weapon = load.weaponId || defaultWeapon(id);
+    var hands = {
+      runlan: { x: -w * 0.10, y: -h * 0.38 },
+      vallen: { x: -w * 0.09, y: -h * 0.38 },
+      calypsa: { x: -w * 0.10, y: -h * 0.38 },
+      van: { x: -w * 0.22, y: -h * 0.40 }
+    };
+    var hand = hands[id] || { x: -w * 0.15, y: -h * 0.40 };
+    var longArm = weapon === "bow" || weapon === "moonbow" || weapon === "staff";
+    if (armor && armor !== "shield") {
+      drawGearPiece(ctx, gearKey(armor), 0, -h * 0.54, armor === "kingsrobe" || armor === "barkcloak" ? h * 0.54 : h * 0.34, 0);
+    }
+    if (weapon) {
+      drawGearPiece(ctx, gearKey(weapon), hand.x, hand.y, longArm ? h * 0.62 : h * 0.38, longArm ? 0.04 : 0.18, "base");
+    }
+    if (armor === "shield" || id === "calypsa" || id === "van") {
+      drawGearPiece(ctx, "gShield", w * 0.12, -h * 0.46, h * 0.28, 0);
+    }
+  }
+
+  function dressedHero(state, id, down) {
+    var load = Roak.heldLoadout ? Roak.heldLoadout(state, id) : { weapon: null, armor: null };
+    return {
+      id: id,
+      kind: id,
+      team: "hero",
+      down: !!down,
+      weaponId: load.weapon ? load.weapon.id : null,
+      armorId: load.armor ? load.armor.id : null
+    };
+  }
+
+  function drawCutout(ctx, id, x, foot, unit, t, height, faceLeft, battle) {
+    var load = heroLoadout(unit, id);
+    var lookKey = dressedLookKey(id, load);
+    var key = lookKey || (load.dressed && unarmedKey(id) ? unarmedKey(id) : cutKey(id, unit && unit.name));
+    var img = keyed[key] || images[key];
+    var p = pose(unit, t, battle, id);
+    var down = unit && (unit.down || unit.dead);
+    var h = height || 118;
+    var pad = (footPad[key] || 0) * h;
+    var w, dx, dy, ghost, gx, ground, plant;
+    var overlay = load.dressed && !lookKey;
+    if (!img) return;
+    w = h * (img.width / img.height);
+    dx = x + p.x - w / 2;
+    plant = foot + (down ? 18 : 0);
+    ground = plant + (p.y || 0);
+    dy = ground - h + pad;
+    ctx.save();
+    ctx.fillStyle = "rgba(26,23,20," + (p.y < -1 ? 0.18 : 0.42) + ")";
+    ctx.beginPath();
+    ctx.ellipse(x, plant + 1, Math.max(18, w * 0.28) * p.scaleX, 4.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    if (unit && battle && battle.actor === unit.id && battle.phase === "strike" && Math.abs(unit.ox || 0) > 18) {
+      for (ghost = 2; ghost >= 1; ghost--) {
+        gx = dx - (unit.team === "enemy" ? -1 : 1) * ghost * 16;
+        ctx.save();
+        ctx.globalAlpha = 0.16 * ghost;
+        ctx.translate(gx + w / 2, ground);
+        if (faceLeft) ctx.scale(-p.scaleX, p.scaleY);
+        else ctx.scale(p.scaleX, p.scaleY);
+        ctx.drawImage(img, -w / 2, -h + pad, w, h);
+        if (overlay) drawHeroGear(ctx, id, w, h, load);
+        ctx.restore();
+      }
+    }
+    ctx.save();
+    ctx.globalAlpha = down ? 0.5 : 1;
+    if (down) ctx.filter = "grayscale(0.7)";
+    else if (unit && unit.flash > 0) ctx.filter = "brightness(1.35)";
+    ctx.translate(dx + w / 2, ground);
+    ctx.rotate((faceLeft ? -1 : 1) * (p.rot + p.lean) + (down ? (faceLeft ? 0.35 : -0.35) : 0));
+    ctx.scale(faceLeft ? -p.scaleX : p.scaleX, p.scaleY);
+    ctx.drawImage(img, -w / 2, -h + pad, w, h);
+    if (overlay) drawHeroGear(ctx, id, w, h, load);
+    ctx.restore();
   }
 
   function bar(ctx, x, y, w, frac, down) {
-    roundRect(ctx, x, y, w, 7, 2, "#1A1714");
-    roundRect(ctx, x, y, Math.max(0, w * frac), 7, 2, down ? C.ash : "#6E8A48");
+    ctx.fillStyle = "#1A1714";
+    ctx.fillRect(x, y, w, 7);
+    ctx.fillStyle = down ? C.ash : "#6E8A48";
+    ctx.fillRect(x, y, Math.max(0, w * frac), 7);
   }
 
-  function drawMotes(ctx) {
-    var i, m;
-    if (!Roak.motes) return;
-    for (i = 0; i < Roak.motes.length; i++) {
-      m = Roak.motes[i];
-      ctx.save();
-      ctx.globalAlpha = 0.35 + m.s * 0.3;
-      ellipse(ctx, m.x, m.y, m.r, m.r * 0.7, m.s > 0.7 ? "#D8CFBA" : C.ash);
-      ctx.restore();
-    }
+  function buildingKey(kind) {
+    if (!kind) return null;
+    return "b" + kind.charAt(0).toUpperCase() + kind.slice(1);
   }
 
-  function fernRuin(ctx, t) {
-    var houses = [
-      [36, 168, 70, 42], [120, 156, 48, 54], [184, 172, 80, 38],
-      [286, 150, 54, 60], [360, 168, 90, 42], [470, 176, 60, 34],
-      [552, 158, 50, 52], [624, 170, 76, 40], [730, 162, 58, 48],
-      [812, 174, 52, 36], [870, 156, 70, 50]
-    ];
-    var i, h, lit;
-    for (i = 0; i < houses.length; i++) {
-      h = houses[i];
-      ctx.fillStyle = C.char;
-      ctx.beginPath();
-      ctx.moveTo(h[0], h[1] + h[3]);
-      ctx.lineTo(h[0], h[1] + 10);
-      ctx.lineTo(h[0] + h[2] * 0.5, h[1]);
-      ctx.lineTo(h[0] + h[2], h[1] + 12);
-      ctx.lineTo(h[0] + h[2], h[1] + h[3]);
-      ctx.closePath();
-      ctx.fill();
-      if (i % 3 === 1) {
-        lit = reduced() || Math.sin(t * 3 + i) > 0;
-        glow(ctx, h[0] + 16, h[1] + 24, 10, lit ? "rgba(168,90,66,0.7)" : "rgba(90,48,40,0.4)", 0.6);
-      }
-      if (i % 2 === 0) smoke(ctx, h[0] + 20, h[1], t + i, 3, true);
-    }
-  }
-
-  function foundation(ctx, plot) {
-    ctx.fillStyle = "#241C16";
+  function isoPath(ctx, plot) {
     ctx.beginPath();
-    ctx.ellipse(plot.x + plot.w / 2, plot.y + plot.h - 18, plot.w * 0.32, 12, 0, 0, Math.PI * 2);
+    ctx.moveTo(plot.cx, plot.cy - plot.h / 2);
+    ctx.lineTo(plot.cx + plot.w / 2, plot.cy);
+    ctx.lineTo(plot.cx, plot.cy + plot.h / 2);
+    ctx.lineTo(plot.cx - plot.w / 2, plot.cy);
+    ctx.closePath();
+  }
+
+  function drawPlotPad(ctx, plot, selected, raising) {
+    isoPath(ctx, plot);
+    ctx.fillStyle = raising ? "rgba(166,123,60,0.28)" : "rgba(46,42,38,0.18)";
     ctx.fill();
-  }
-
-  function ruinPlot(ctx, plot, i, t) {
-    var cx = plot.x + plot.w / 2;
-    var base = plot.y + plot.h - 24;
-    var k, h;
-    ctx.beginPath();
-    ctx.moveTo(cx - 58, base);
-    ctx.lineTo(cx - 52, base - 34);
-    ctx.lineTo(cx - 20, base - 48);
-    ctx.lineTo(cx + 8, base - 22);
-    ctx.lineTo(cx + 50, base - 40);
-    ctx.lineTo(cx + 58, base);
-    ctx.closePath();
-    fill(ctx, "#2A2420");
-    wash(ctx, cx - 58, base - 18, 116, 18, "#1A1714", 0.45);
-    for (k = 0; k < 4; k++) {
-      h = 42 + ((k + i) % 3) * 16;
-      roundRect(ctx, cx - 48 + k * 28, base - h, 9, h, 2, k % 2 ? "#1C1916" : "#3A2E26");
-    }
-    ctx.strokeStyle = "#2E2A26";
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(cx - 50, base - 30);
-    ctx.lineTo(cx + 46, base - 16);
+    ctx.strokeStyle = selected ? "rgba(201,168,76,0.95)" : "rgba(205,184,146,0.72)";
+    ctx.lineWidth = selected ? 3 : 2;
     ctx.stroke();
-    if (i % 2 === 0) smoke(ctx, cx - 10, base - 54, t + i, 4, true);
+    ctx.fillStyle = selected ? C.wheat : C.bone;
+    ctx.font = "700 13px 'Source Sans 3', 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(String(plot.index + 1), plot.cx, plot.cy + 4);
+    ctx.textAlign = "left";
   }
 
-  function scaffold(ctx, x, base, w, h, t) {
-    var sway = reduced() ? 0 : Math.sin(t * 2) * 1.2;
-    ctx.strokeStyle = C.timberDark;
-    ctx.lineWidth = 3;
+  function drawScaffold(ctx, plot, t) {
+    var sway = reduced() ? 0 : Math.sin((t || 0) * 1.4) * 1.2;
+    ctx.save();
+    ctx.strokeStyle = "rgba(141,112,72,0.92)";
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(x - 8, base);
-    ctx.lineTo(x - 8 + sway, base - h - 16);
-    ctx.moveTo(x + w + 8, base);
-    ctx.lineTo(x + w + 8 - sway, base - h - 16);
+    ctx.moveTo(plot.cx - 46, plot.cy + 10);
+    ctx.lineTo(plot.cx - 46 + sway, plot.cy - 52);
+    ctx.moveTo(plot.cx + 46, plot.cy + 10);
+    ctx.lineTo(plot.cx + 46 - sway, plot.cy - 52);
+    ctx.moveTo(plot.cx - 50, plot.cy - 28);
+    ctx.lineTo(plot.cx + 50, plot.cy - 34);
+    ctx.moveTo(plot.cx - 48, plot.cy - 8);
+    ctx.lineTo(plot.cx + 48, plot.cy - 14);
     ctx.stroke();
-    ctx.strokeStyle = C.timber;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(x - 12, base - 22);
-    ctx.lineTo(x + w + 12, base - 22);
-    ctx.moveTo(x - 12, base - 52);
-    ctx.lineTo(x + w + 12, base - 52);
-    ctx.stroke();
+    ctx.restore();
   }
 
-  function house(ctx, o) {
-    var x = o.cx - o.w / 2;
-    var top = o.base - o.wall;
-    if (o.phase === "raising") {
-      roundRect(ctx, x, top + o.wall * 0.45, o.w, o.wall * 0.55, 4, C.timber);
-      wash(ctx, x, o.base - 16, o.w, 16, "#2A2420", 0.45);
-      ctx.strokeStyle = C.timber;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(o.cx, top - o.roof);
-      ctx.lineTo(x - 6, top + 4);
-      ctx.lineTo(x + o.w + 6, top + 4);
-      ctx.stroke();
-      scaffold(ctx, x, o.base, o.w, o.wall, o.t);
-      return false;
-    }
-    roundRect(ctx, x, top, o.w, o.wall, 4, o.wallTone);
-    wash(ctx, x, o.base - 14, o.w, 14, "#2A2420", 0.28);
-    ctx.beginPath();
-    ctx.moveTo(o.cx, top - o.roof);
-    ctx.lineTo(x - 10, top + 4);
-    ctx.lineTo(x + o.w + 10, top + 4);
-    ctx.closePath();
-    fill(ctx, o.roofTone);
-    return true;
-  }
-
-  function windowLit(ctx, x, y, t, seed) {
-    var lit = reduced() || Math.sin(t * 3.4 + seed) > -0.2;
-    roundRect(ctx, x, y, 18, 16, 2, lit ? C.flame : "#1A1714");
-    if (lit) glow(ctx, x + 9, y + 8, 22, "rgba(242,180,53,0.55)", 0.55);
-  }
-
-  function drawHearth(ctx, plot, phase, t) {
-    var cx = plot.x + plot.w / 2;
-    var base = plot.y + plot.h - 24;
-    var built = house(ctx, {
-      cx: cx, base: base, w: 128, wall: 62, roof: 46, phase: phase, t: t,
-      wallTone: "#7A6248", roofTone: "#8D7048"
-    });
-    if (phase === "built") {
-      roundRect(ctx, cx + 28, base - 118, 16, 58, 2, "#6E675E");
-      smoke(ctx, cx + 36, base - 120, t, 8, false);
-    }
-    if (!built) return;
-    windowLit(ctx, cx - 46, base - 44, t, 1);
-    windowLit(ctx, cx + 28, base - 44, t, 2);
-    roundRect(ctx, cx - 10, base - 32, 20, 32, 3, "#4A3424");
-  }
-
-  function drawHerb(ctx, plot, phase, t) {
-    var cx = plot.x + plot.w / 2;
-    var base = plot.y + plot.h - 24;
-    var built = house(ctx, {
-      cx: cx, base: base, w: 112, wall: 50, roof: 36, phase: phase, t: t,
-      wallTone: "#8A7A5E", roofTone: "#5A6844"
-    });
-    var i;
-    if (!built) return;
-    for (i = 0; i < 6; i++) ellipse(ctx, cx - 40 + i * 16, base - 52, 6, 8, i % 2 ? C.moss : C.ochre);
-    windowLit(ctx, cx + 18, base - 36, t, 6);
-    roundRect(ctx, cx - 36, base - 28, 16, 28, 3, "#4A3424");
-  }
-
-  function drawSmith(ctx, plot, phase, t) {
-    var cx = plot.x + plot.w / 2;
-    var base = plot.y + plot.h - 24;
-    var glowOn = reduced() || Math.sin(t * 5) > 0;
-    var built = house(ctx, {
-      cx: cx, base: base, w: 124, wall: 54, roof: 28, phase: phase, t: t,
-      wallTone: "#4E4842", roofTone: "#4A3F33"
-    });
-    if (phase === "built") {
-      roundRect(ctx, cx + 32, base - 112, 18, 62, 2, "#5C564E");
-      smoke(ctx, cx + 40, base - 114, t + 1.4, 7, true);
-    }
-    if (!built) return;
-    roundRect(ctx, cx - 48, base - 38, 48, 38, 3, C.char);
-    glow(ctx, cx - 24, base - 18, 28, glowOn ? "rgba(242,180,53,0.7)" : "rgba(168,90,42,0.5)", 0.8);
-    roundRect(ctx, cx + 16, base - 18, 28, 8, 2, "#2E2A26");
-    windowLit(ctx, cx + 28, base - 42, t, 4);
-  }
-
-  function drawGranary(ctx, plot, phase, t) {
-    var cx = plot.x + plot.w / 2;
-    var base = plot.y + plot.h - 24;
-    var lift = phase === "built" ? 12 : 0;
-    var i;
-    if (lift) {
-      for (i = 0; i < 4; i++) roundRect(ctx, cx - 48 + i * 30, base - lift, 8, lift, 2, C.timberDark);
-    }
-    var built = house(ctx, {
-      cx: cx, base: base - lift, w: 116, wall: 54, roof: 42, phase: phase, t: t,
-      wallTone: "#8D7048", roofTone: C.wheat
-    });
-    if (!built) return;
-    roundRect(ctx, cx - 12, base - lift - 40, 24, 28, 3, "#2A2118");
-    ellipse(ctx, cx - 52, base - 16, 10, 12, C.bone);
-    ellipse(ctx, cx + 54, base - 16, 10, 12, "#C9B48A");
-  }
-
-  function drawBuilding(ctx, kind, phase, plot, t) {
-    if (kind === "hearth") drawHearth(ctx, plot, phase, t);
-    else if (kind === "herb") drawHerb(ctx, plot, phase, t);
-    else if (kind === "smith") drawSmith(ctx, plot, phase, t);
-    else if (kind === "granary") drawGranary(ctx, plot, phase, t);
-  }
-
-  function survivor(ctx, x, foot, tone, t, seed) {
-    var bob = idle(t, seed);
-    shadow(ctx, x + 10, foot, 12);
-    body(ctx, x + 4, foot - 34 + bob, 14, 20, tone);
-    head(ctx, x + 11, foot - 42 + bob, C.skin, C.hair, 7);
-  }
-
-  function drawCaravan(ctx, state, y) {
-    if (!state.caravan) return;
-    var now = Date.now();
-    var p = 1 - (state.caravan.arrivesAt - now) / Roak.CARAVAN_MS;
-    if (p < 0) p = 0;
-    if (p > 1) p = 1;
-    var goingParty = state.caravan.dir === "party";
-    var x = goingParty ? 40 + p * 820 : 860 - p * 820;
-    var bob = reduced() ? 0 : Math.sin(now / 180) * 2;
-    roundRect(ctx, x, y + bob, 52, 18, 3, "#6A5340");
-    roundRect(ctx, x + 4, y - 14 + bob, 36, 16, 3, C.bone);
-    ellipse(ctx, x + 12, y + 20 + bob, 7, 7, C.char);
-    ellipse(ctx, x + 40, y + 20 + bob, 7, 7, C.char);
-    glow(ctx, x + 44, y - 4 + bob, 10, "rgba(201,168,76,0.6)", 0.6);
+  function drawBuilding(ctx, kind, plot, phase) {
+    var img = keyed[buildingKey(kind)] || images[buildingKey(kind)];
+    var w, h;
+    if (!img) return;
+    w = plot.w * 0.92;
+    h = w * (img.height / img.width);
+    ctx.save();
+    ctx.globalAlpha = phase === "raising" ? 0.55 : 1;
+    ctx.drawImage(img, plot.cx - w / 2, plot.cy + plot.h / 2 - h + 6, w, h);
+    ctx.restore();
   }
 
   function drawHome(ctx, state, t) {
-    var i, plot, p, builtCount;
-    sky(ctx, true, true);
-    hills(ctx, 168);
-    fernRuin(ctx, t);
-    wheat(ctx, 228, t, 1);
-    hedges(ctx, 236);
-    ground(ctx, 256, "#4A4034");
-    wheat(ctx, 286, t, 2);
-    road(ctx, 456, 36);
-    wheat(ctx, 524, t, 3);
-    builtCount = Roak.prosperity(state);
-    for (i = 0; i < state.plots.length; i++) {
-      plot = Roak.plots[i];
-      foundation(ctx, plot);
-      if (state.plots[i].kind) drawBuilding(ctx, state.plots[i].kind, state.plots[i].phase, plot, t);
-      else ruinPlot(ctx, plot, i, t);
-      if (state.selectedPlot === i && state.screen === "home") {
-        ctx.strokeStyle = "rgba(201,168,76,0.85)";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.ellipse(plot.x + plot.w / 2, plot.y + plot.h - 16, plot.w * 0.34, 14, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+    var i, plot, slot, order, hearthPlot, site, plots, open, scene;
+    if (Roak.ensureSites) Roak.ensureSites(state);
+    site = Roak.siteDef ? Roak.siteDef(state.selectedSite) : { id: "fernfield", name: "Fernfield", scene: "fernfieldIso" };
+    open = Roak.siteOpen ? Roak.siteOpen(state, site.id) : true;
+    plots = Roak.sitePlots ? Roak.sitePlots(state, site.id) : state.plots;
+    scene = images[site.scene] || images.fernfieldIso;
+    cover(ctx, scene, t, true);
+    drawHomeScenery(ctx, t, site.id);
+    if (!open) {
+      ctx.fillStyle = "rgba(26,22,19,0.42)";
+      ctx.fillRect(0, 0, Roak.W, Roak.H);
     }
-    fire(ctx, 472, 448, t, builtCount >= 1);
-    roundRect(ctx, 376, 428, 36, 16, 3, "#6A5340");
-    roundRect(ctx, 640, 428, 28, 20, 3, "#5A4636");
-    survivor(ctx, 412, 452, "#6A5C4C", t, 1);
-    survivor(ctx, 504, 454, C.slate, t, 2);
-    if (builtCount >= 2) survivor(ctx, 548, 450, "#5A4636", t, 3);
-    if (builtCount >= 3) survivor(ctx, 600, 454, C.moss, t, 4);
-    if (!state.partyAway) {
-      drawRunlan(ctx, 336, 444, null, t);
-      drawVallen(ctx, 292, 452, null, t);
-      drawCalypsa(ctx, 540, 452, null, t);
-      drawVan(ctx, 588, 454, null, t);
+    order = Roak.plots.map(function (entry, index) {
+      return { plot: entry, index: index };
+    }).sort(function (a, c) { return a.plot.cy - c.plot.cy; });
+    for (i = 0; i < order.length; i++) {
+      plot = order[i].plot;
+      slot = plots[order[i].index] || { kind: null, phase: "empty" };
+      plot.index = order[i].index;
+      drawPlotPad(ctx, plot, state.selectedPlot === order[i].index && state.screen === "home", slot.phase === "raising");
+      if (open && slot.kind && (slot.phase === "built" || slot.phase === "raising")) {
+        drawBuilding(ctx, slot.kind, plot, slot.phase);
+      }
+      if (open && slot.phase === "raising") drawScaffold(ctx, plot, t);
+      if (slot.kind === "hearth" && slot.phase === "built") hearthPlot = plot;
+      if (slot.kind === "cathedral" && slot.phase === "built") hearthPlot = plot;
+    }
+    if (hearthPlot) drawSmoke(ctx, hearthPlot.cx + 28, hearthPlot.cy - 58, t);
+    ctx.fillStyle = "rgba(26,22,19,0.72)";
+    ctx.fillRect(24, 24, 280, 78);
+    ctx.fillStyle = C.wheat;
+    ctx.font = "13px 'Source Sans 3', 'Segoe UI', sans-serif";
+    ctx.fillText("HOMEFRONT", 38, 46);
+    ctx.fillStyle = C.bone;
+    ctx.font = "700 22px 'Source Sans 3', 'Segoe UI', sans-serif";
+    ctx.fillText(site.name, 38, 74);
+    ctx.font = "14px 'Source Sans 3', 'Segoe UI', sans-serif";
+    ctx.fillText(open ? "Open rebuild" : "Locked", 38, 94);
+    if (!state.partyAway && site.id === "fernfield") {
+      drawCutout(ctx, "vallen", 292, 508, dressedHero(state, "vallen"), t, 108, false);
+      drawCutout(ctx, "runlan", 348, 500, dressedHero(state, "runlan"), t, 120, false);
+      drawCutout(ctx, "calypsa", 612, 508, dressedHero(state, "calypsa"), t, 104, false);
+      drawCutout(ctx, "van", 678, 512, dressedHero(state, "van"), t, 126, false);
       (state.followers || []).forEach(function (f, n) {
-        if (f.alive) drawFollower(ctx, 660 + n * 32, 456, null, t, f.pool);
+        if (f.alive) drawCutout(ctx, f.pool, 430 + n * 32, 516, { id: f.id, kind: f.pool, team: "hero" }, t, 92, false);
       });
     }
-    drawCaravan(ctx, state, 472);
-    drawMotes(ctx);
-    if (builtCount >= 1) wash(ctx, 0, 400, Roak.W, 140, "#C9A84C", 0.04 + builtCount * 0.015);
-    grain(ctx);
   }
 
-  function treeLine(ctx, y) {
-    var i, x, w, h;
-    ctx.fillStyle = C.mossDeep;
-    ctx.fillRect(0, y, Roak.W, 18);
-    for (i = 0; i < 22; i++) {
-      x = i * 46 - 8;
-      w = 28 + (i * 7) % 18;
-      h = 28 + (i * 5) % 22;
-      roundRect(ctx, x + w / 2 - 3, y - 8, 6, 16, 2, "#2E2A26");
-      ellipse(ctx, x + w / 2, y - h / 2, w / 2, h / 2, C.mossDeep);
-      ellipse(ctx, x + w / 2 + 6, y - h / 2 + 4, w / 3, h / 3, C.moss);
+  function roadDestination(regionId, nextId) {
+    if (regionId === "greenfields") {
+      if (nextId === "kael") return "Past Greenwatch, on the forest road";
+      if (nextId === "greenwatch") return "Greenwatch hearth-circle";
+      if (nextId === "watch") return "East toward Greenwatch";
+      if (nextId === "hartwick") return "Hartwick wells and cottages";
+      if (nextId === "fields") return "The wrong furrows past the hedge";
+      return "East toward Greenwatch";
     }
+    if (regionId === "forest") return "Deeper into the Old Forest";
+    if (regionId === "demesne") return "East toward Crownhaven and the moors";
+    if (regionId === "spires") return "Toward the Black Spires";
+    if (regionId === "pit") return "Down into the Pit";
+    return "March east";
   }
 
-  function pennant(ctx, x, y, color, t) {
-    var wave = reduced() ? 0 : Math.sin(t * 4 + x) * 4;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + 18 + wave, y + 6);
-    ctx.lineTo(x, y + 12);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  function drawNodeMarker(ctx, node, state, t) {
-    var cleared = state.cleared.indexOf(node.id) !== -1;
-    var next = Roak.nextNodeId(state);
-    var x = node.x;
-    var base = node.y + 24;
-    var isNext = node.id === next;
-    roundRect(ctx, x - 3, base - 52, 6, 52, 2, C.timberDark);
-    roundRect(ctx, x - 18, base - 44, 36, 14, 2, cleared || isNext ? C.bone : C.ash);
-    if (cleared) pennant(ctx, x + 4, base - 68, C.wheat, t);
-    else if (isNext) {
-      pennant(ctx, x + 4, base - 68, C.rust, t);
-      drawActor(ctx, node.enemies[0].kind, x + 18, base, null, t);
-      smoke(ctx, x - 16, base - 12, t, 3, true);
-    }
-    if (state.selectedNode === node.id) {
-      glow(ctx, x, base + 8, 18, "rgba(242,180,53,0.7)", 0.7);
-    }
+  function marchPose(t, seed, down) {
+    var breath;
+    if (down || reduced()) return { x: 0, y: 0, scaleX: 1, scaleY: 1, rot: 0, lean: 0 };
+    breath = idleBreath(t, 1.15, seed);
+    return {
+      x: 0,
+      y: 0,
+      scaleX: 1 - breath * 0.003,
+      scaleY: 1 + breath * 0.01,
+      rot: 0,
+      lean: 0
+    };
   }
 
   function drawRoadScreen(ctx, state, t) {
-    var i, down;
-    sky(ctx, false, false);
-    hills(ctx, 168);
-    treeLine(ctx, 224);
-    ground(ctx, 232, "#5A6844");
-    hedges(ctx, 268);
-    wheat(ctx, 324, t, 3);
-    road(ctx, 336, 72);
-    ground(ctx, 420, "#4A4034");
-    for (i = 0; i < Roak.nodes.length; i++) drawNodeMarker(ctx, Roak.nodes[i], state, t);
+    var down, regionId, region, scene, next, dest, hero;
+    regionId = Roak.currentRegionId ? Roak.currentRegionId(state) : "greenfields";
+    region = Roak.regionById ? Roak.regionById(regionId) : null;
+    scene = region && images[region.scene] ? images[region.scene] : (images.roadEast || images.road);
+    cover(ctx, scene, t, true);
+    drawRoadScenery(ctx, t, regionId);
+    next = Roak.nextNodeId ? Roak.nextNodeId(state) : null;
+    dest = roadDestination(regionId, next);
+    ctx.fillStyle = "rgba(42,34,28,0.82)";
+    ctx.fillRect(22, 18, 368, 86);
+    ctx.strokeStyle = "rgba(201,168,76,0.55)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(22, 18, 368, 86);
+    ctx.fillStyle = C.wheat;
+    ctx.font = "13px 'Source Sans 3', 'Segoe UI', sans-serif";
+    ctx.fillText("EAST ROAD  ·  " + ((region && region.name) || "The Greenfields").toUpperCase(), 36, 40);
+    ctx.fillStyle = C.bone;
+    ctx.font = "700 20px 'Source Sans 3', 'Segoe UI', sans-serif";
+    ctx.fillText(dest, 36, 66);
+    ctx.font = "14px 'Source Sans 3', 'Segoe UI', sans-serif";
+    ctx.fillText("The company holds the road, facing east.", 36, 88);
+    if (regionId === "greenfields") {
+      ctx.fillStyle = "rgba(42,34,28,0.70)";
+      ctx.fillRect(742, 168, 196, 28);
+      ctx.fillStyle = C.wheat;
+      ctx.font = "700 13px 'Source Sans 3', 'Segoe UI', sans-serif";
+      ctx.fillText("Greenwatch trees ahead", 754, 187);
+    } else if (regionId === "demesne") {
+      ctx.fillStyle = "rgba(42,34,28,0.70)";
+      ctx.fillRect(628, 78, 168, 28);
+      ctx.fillStyle = C.wheat;
+      ctx.font = "700 13px 'Source Sans 3', 'Segoe UI', sans-serif";
+      ctx.fillText("Crownhaven smoke", 642, 97);
+    } else if (regionId === "spires") {
+      ctx.fillStyle = "rgba(42,34,28,0.70)";
+      ctx.fillRect(700, 86, 168, 28);
+      ctx.fillStyle = C.wheat;
+      ctx.font = "700 13px 'Source Sans 3', 'Segoe UI', sans-serif";
+      ctx.fillText("The Black Spires", 716, 105);
+    }
     down = state.recoveringUntil > Date.now();
-    drawVallen(ctx, 72, 460, down ? { down: true } : null, t);
-    drawVan(ctx, 124, 464, down ? { down: true } : null, t);
-    drawRunlan(ctx, 184, 452, down ? { down: true } : null, t);
-    drawCalypsa(ctx, 236, 460, down ? { down: true } : null, t);
+    hero = dressedHero(state, "vallen", down);
+    hero.stagePose = marchPose(t, 0.2, down);
+    drawCutout(ctx, "vallen", 292, 512, hero, t, 112, false);
+    hero = dressedHero(state, "van", down);
+    hero.stagePose = marchPose(t, 0.8, down);
+    drawCutout(ctx, "van", 352, 518, hero, t, 132, false);
+    hero = dressedHero(state, "runlan", down);
+    hero.stagePose = marchPose(t, 1.4, down);
+    drawCutout(ctx, "runlan", 418, 508, hero, t, 126, false);
+    hero = dressedHero(state, "calypsa", down);
+    hero.stagePose = marchPose(t, 2.0, down);
+    drawCutout(ctx, "calypsa", 476, 514, hero, t, 110, false);
     (state.followers || []).forEach(function (f, n) {
-      if (f.alive) drawFollower(ctx, 352 + n * 36, 500, down ? { down: true } : null, t, f.pool);
+      var unit = down ? { id: f.id, kind: f.pool, team: "hero", down: true } : { id: f.id, kind: f.pool, team: "hero" };
+      unit.stagePose = marchPose(t, 2.6 + n * 0.4, down);
+      if (f.alive) drawCutout(ctx, f.pool, 214 - n * 34, 520, unit, t, 96, false);
     });
-    fire(ctx, 300, 472, t, !down);
-    drawCaravan(ctx, state, 392);
-    drawMotes(ctx);
-    grain(ctx);
   }
 
   function battleAnchor(unit) {
-    var y = 320 + unit.row * 48;
-    if (unit.team === "hero") return { x: 392 - unit.col * 78 - unit.row * 10, y: y };
-    return { x: 528 + unit.col * 78 + unit.row * 10, y: y };
+    var y = 348 + unit.row * 42;
+    if (unit.team === "hero") return { x: 392 - unit.col * 58 - unit.row * 8, y: y };
+    return { x: 628 + unit.col * 58 + unit.row * 8, y: y };
+  }
+
+  function liveAnchor(unit) {
+    var p = battleAnchor(unit);
+    return { x: p.x + (unit.ox || 0), y: p.y + (unit.oy || 0) };
+  }
+
+  function livingOrder(battle) {
+    return battle.heroes.concat(battle.enemies).filter(function (u) {
+      return !u.down && u.hp > 0;
+    }).sort(function (a, c) { return a.timer - c.timer; });
+  }
+
+  function drawTurnRail(ctx, battle) {
+    var order = livingOrder(battle).slice(0, 5);
+    var i, u, y;
+    ctx.fillStyle = "rgba(26,22,19,0.72)";
+    ctx.fillRect(12, 12, 168, 28 + order.length * 28);
+    ctx.fillStyle = C.wheat;
+    ctx.font = "13px 'Source Sans 3', 'Segoe UI', sans-serif";
+    ctx.fillText("TURN ORDER", 22, 32);
+    for (i = 0; i < order.length; i++) {
+      u = order[i];
+      y = 54 + i * 28;
+      ctx.fillStyle = u.id === battle.actor ? C.wheat : C.bone;
+      ctx.font = (u.id === battle.actor ? "700 " : "") + "15px 'Source Sans 3', 'Segoe UI', sans-serif";
+      ctx.fillText((i + 1) + "  " + (u.team === "hero" ? u.name.split(" ")[0] : u.name), 22, y);
+    }
+  }
+
+  var cam = { x: 480, y: 270, zoom: 1 };
+  var lastCamT = 0;
+
+  function findUnit(battle, id) {
+    var units, i;
+    if (!battle || !id) return null;
+    units = battle.heroes.concat(battle.enemies);
+    for (i = 0; i < units.length; i++) if (units[i].id === id) return units[i];
+    return null;
+  }
+
+  function clampCam() {
+    var halfW = Roak.W / (2 * cam.zoom);
+    var halfH = Roak.H / (2 * cam.zoom);
+    if (cam.x < halfW) cam.x = halfW;
+    if (cam.x > Roak.W - halfW) cam.x = Roak.W - halfW;
+    if (cam.y < halfH) cam.y = halfH;
+    if (cam.y > Roak.H - halfH) cam.y = Roak.H - halfH;
+  }
+
+  function updateCam(battle, t) {
+    var dt = lastCamT ? Math.min(0.05, t - lastCamT) : 0.016;
+    var wantX = 480;
+    var wantY = 270;
+    var wantZoom = 1;
+    var actor, focus, a, f, ease, speed;
+    lastCamT = t;
+    if (battle && battle.t < 0.03) {
+      cam.x = 480;
+      cam.y = 270;
+      cam.zoom = 1;
+    }
+    if (!reduced() && battle && (battle.actionTtl > 0 || battle.cine > 0)) {
+      actor = findUnit(battle, battle.actor);
+      focus = findUnit(battle, battle.focus);
+      if (actor) {
+        a = liveAnchor(actor);
+        if (battle.cine > 0 || battle.phase === "windup" || !focus) {
+          wantX = a.x + 18;
+          wantY = a.y - 48;
+          wantZoom = battle.cine > 0 ? 1.42 : battle.skill ? 1.32 : 1.26;
+        } else {
+          f = liveAnchor(focus);
+          wantX = (a.x + f.x) / 2 + 18;
+          wantY = (a.y + f.y) / 2 - 34;
+          wantZoom = battle.phase === "strike" ? (battle.skill ? 1.48 : 1.4) : 1.22;
+          if (battle.shake > 0) wantZoom += 0.1 * (battle.shake / 0.34);
+        }
+        wantX = 480 + (wantX - 480) * 0.5;
+        wantY = 270 + (wantY - 270) * 0.5;
+        wantZoom = 1 + (wantZoom - 1) * 0.5;
+      }
+    }
+    speed = battle && battle.phase === "strike" ? 8.4 : battle && (battle.actionTtl > 0 || battle.cine > 0) ? 5.1 : 3.4;
+    ease = 1 - Math.exp(-speed * dt);
+    cam.x += (wantX - cam.x) * ease;
+    cam.y += (wantY - cam.y) * ease;
+    cam.zoom += (wantZoom - cam.zoom) * ease;
+    clampCam();
   }
 
   function drawBattle(ctx, state, t) {
     var b = state.battle;
-    var units, i, u, pos, id, kael;
-    sky(ctx, true, true);
-    hills(ctx, 168);
-    treeLine(ctx, 224);
-    ground(ctx, 232, "#545A3E");
-    wheat(ctx, 268, t, 2);
-    ground(ctx, 280, "#5A4E40");
-    road(ctx, 300, 200);
-    wheat(ctx, 528, t, 3);
-    if (!b) return;
-    kael = b.enemies.filter(function (e) { return e.kind === "kael"; })[0];
-    if (kael && kael.phase === 2) wash(ctx, 480, 240, 480, 280, "#6E5A8A", 0.08);
-    units = b.heroes.concat(b.enemies).slice().sort(function (a, c) { return a.row - c.row; });
+    var units, i, u, pos, kael, id, acting, focus, h, shakeX, shakeY;
+    if (!b) {
+      cover(ctx, images.battle, t);
+      return;
+    }
+    updateCam(b, t);
+    acting = b.actionTtl > 0 ? findUnit(b, b.actor) : null;
+    focus = b.actionTtl > 0 ? findUnit(b, b.focus) : null;
+    shakeX = 0;
+    shakeY = 0;
+    if (!reduced() && b.shake > 0) {
+      shakeX = Math.sin(t * 62) * 4 * (b.shake / 0.34);
+      shakeY = Math.cos(t * 54) * 2.5 * (b.shake / 0.34);
+    }
+    ctx.save();
+    ctx.translate(Roak.W / 2 + shakeX, Roak.H / 2 + shakeY);
+    ctx.scale(cam.zoom, cam.zoom);
+    ctx.translate(-cam.x, -cam.y);
+    cover(ctx, battleBg(b.nodeId), t);
+    drawAir(ctx, t, b.nodeId === "pit" ? "pit" : "battle");
+    kael = b.enemies.filter(function (e) { return e.boss && e.phase >= 2; })[0];
+    if (kael) {
+      ctx.fillStyle = "rgba(110,90,138,0.12)";
+      ctx.fillRect(480, 240, 480, 280);
+    }
+    units = b.heroes.concat(b.enemies).slice().sort(function (a, c) {
+      if (acting && a.id === acting.id) return 1;
+      if (acting && c.id === acting.id) return -1;
+      return a.row - c.row;
+    });
     for (i = 0; i < units.length; i++) {
       u = units[i];
-      pos = battleAnchor(u);
-      id = u.team === "hero" ? u.kind : u.kind;
-      if (u.kind === "kael") drawKael(ctx, pos.x - 8, pos.y + 8, u, t);
-      else drawActor(ctx, id, pos.x, pos.y, u, t);
-      if (u.flash > 0) glow(ctx, pos.x + 18, pos.y - 40, 16, "rgba(216,207,186,0.8)", u.flash * 4);
-      bar(ctx, pos.x, pos.y - (u.kind === "kael" ? 128 : 108), u.kind === "kael" ? 52 : 40, u.max ? u.hp / u.max : 0, u.down);
+      pos = liveAnchor(u);
+      id = u.kind;
+      h = unitHeight(u.kind);
+      ctx.save();
+      if (acting && u.id !== acting.id && (!focus || u.id !== focus.id) && !u.down) ctx.globalAlpha = 0.58;
+      if (acting && u.id === acting.id) {
+        ctx.fillStyle = "rgba(201,168,76,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(pos.x + 18, pos.y + 10, 36, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (focus && u.id === focus.id && b.phase !== "windup") {
+        ctx.fillStyle = "rgba(126,59,44,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(pos.x + 18, pos.y + 10, 36, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawCutout(ctx, id, pos.x + 18, pos.y + 8, u, t, h, false, b);
+      ctx.restore();
+      if (u.flash > 0) glow(ctx, pos.x + 18, pos.y - 40, 22, "rgba(216,207,186,0.8)", u.flash * 4);
+      bar(ctx, pos.x - 4, pos.y - h + 4, u.boss ? 58 : 46, u.max ? u.hp / u.max : 0, u.down);
+      if (!acting || u.id === acting.id || (focus && u.id === focus.id)) {
+        ctx.fillStyle = C.bone;
+        ctx.font = "13px 'Source Sans 3', 'Segoe UI', sans-serif";
+        ctx.fillText(u.team === "hero" ? u.name.split(" ")[0] : u.name, pos.x - 4, pos.y - h - 4 - u.row * 11);
+      }
     }
-    ctx.font = "16px Palatino, Georgia, serif";
+    drawShot(ctx, b);
+    drawSlash(ctx, b);
+    ctx.font = "18px 'Source Sans 3', 'Segoe UI', sans-serif";
     for (i = 0; i < b.floats.length; i++) {
       var f = b.floats[i];
-      var rise = (1 - f.ttl / f.max) * 18;
+      var rise = (1 - f.ttl / f.max) * 22;
       ctx.fillStyle = f.color;
+      ctx.font = f.crit ? "700 24px 'Source Sans 3', 'Segoe UI', sans-serif" : "18px 'Source Sans 3', 'Segoe UI', sans-serif";
       ctx.fillText(f.text, f.x, f.y - rise);
     }
-    drawMotes(ctx);
-    grain(ctx);
+    ctx.restore();
+    drawTurnRail(ctx, b);
+    if (b.action && b.actionTtl > 0) {
+      ctx.fillStyle = "rgba(216,207,186,0.92)";
+      ctx.fillRect(200, 16, 560, 36);
+      ctx.strokeStyle = C.char;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(200, 16, 560, 36);
+      ctx.fillStyle = C.ink;
+      ctx.font = "700 16px 'Source Sans 3', 'Segoe UI', sans-serif";
+      ctx.fillText(b.action, 214, 40);
+    }
   }
 
-  function portraitBust(ctx, id) {
-    var skin = id === "van" ? "#A07858" : id === "kael" ? "#B8A898" : C.skin;
-    var hair = id === "vallen" ? "#C9A84C" : id === "runlan" ? "#8A8578" : id === "calypsa" ? "#C9A84C" : id === "van" ? "#2A241E" : "#2A2420";
+  function drawShot(ctx, battle) {
+    var shot = battle.shot;
+    var from, to, a, f, p, x, y, ang, color;
+    if (!shot) return;
+    from = findUnit(battle, shot.from);
+    to = findUnit(battle, shot.to);
+    if (!from || !to) return;
+    a = liveAnchor(from);
+    f = liveAnchor(to);
+    p = Math.min(1, shot.dur ? shot.t / shot.dur : 1);
+    x = a.x + 18 + (f.x - a.x) * p;
+    y = a.y - 52 + (f.y - a.y) * p;
+    ang = Math.atan2((f.y - 52) - (a.y - 52), f.x - a.x);
+    color = shot.kind === "faith" ? C.flame : shot.kind === "heal" ? C.water : shot.kind === "greenfire" ? "#6B8F3E" : shot.kind === "magic" ? C.violet : C.timber;
     ctx.save();
-    ctx.translate(210, 168);
-    glow(ctx, 70, 90, 150, "rgba(26,23,20,0.45)", 0.8);
-    if (id === "vallen") {
-      roundRect(ctx, 18, 118, 110, 150, 18, "#5A4636");
-      rect(ctx, 18, 118, 110, 18, C.rust);
-      ellipse(ctx, 128, 168, 28, 36, "#8D5A32");
-      ellipse(ctx, 128, 168, 14, 18, C.steel);
-    } else if (id === "runlan") {
-      roundRect(ctx, 22, 120, 104, 150, 18, C.green);
-      ellipse(ctx, 74, 78, 46, 22, C.green);
-    } else if (id === "calypsa") {
-      ctx.beginPath();
-      ctx.moveTo(16, 250);
-      ctx.lineTo(128, 250);
-      ctx.lineTo(112, 124);
-      ctx.lineTo(32, 124);
-      ctx.closePath();
-      fill(ctx, "#6E7C78");
-      rect(ctx, 28, 124, 88, 16, C.bone);
-    } else if (id === "van") {
-      roundRect(ctx, 10, 118, 128, 156, 16, "#2E2A28");
-      glow(ctx, 74, 188, 28, "rgba(242,180,53,0.75)", 0.85);
-      ellipse(ctx, 74, 188, 10, 12, C.flame);
-    } else if (id === "kael") {
-      roundRect(ctx, 8, 124, 136, 156, 12, "#4A4844");
-      rect(ctx, 18, 132, 116, 28, "#5A5854");
-      ellipse(ctx, 76, 168, 16, 16, "#2E2A26");
-    }
-    ellipse(ctx, 74, 86, 38, 42, skin);
+    ctx.strokeStyle = shot.kind === "arrow" ? C.bone : color;
+    ctx.fillStyle = shot.kind === "arrow" ? C.wheat : color;
+    ctx.lineWidth = shot.kind === "arrow" ? 3.5 : 3;
+    ctx.globalAlpha = 0.92;
     ctx.beginPath();
-    ctx.ellipse(74, 62, 42, 28, 0, Math.PI, 0);
-    fill(ctx, hair);
-    if (id === "runlan") ellipse(ctx, 74, 48, 48, 18, C.green);
-    if (id === "calypsa") ellipse(ctx, 74, 50, 44, 16, "#E6D59A");
-    if (id === "van") rect(ctx, 40, 108, 68, 16, "#6A5438");
-    ellipse(ctx, 60, 88, 4, 5, C.ink);
-    ellipse(ctx, 88, 88, 4, 5, C.ink);
-    if (id === "kael") {
-      glow(ctx, 74, 88, 28, "rgba(110,90,138,0.7)", 0.7);
-      ellipse(ctx, 60, 88, 4, 5, C.violet);
-      ellipse(ctx, 88, 88, 4, 5, C.violet);
+    ctx.moveTo(a.x + 18, a.y - 52);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    if (shot.kind === "arrow") {
+      ctx.beginPath();
+      ctx.moveTo(16, 0);
+      ctx.lineTo(-10, -6);
+      ctx.lineTo(-10, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = C.timber;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-10, 0);
+      ctx.lineTo(-24, 0);
+      ctx.stroke();
+    } else {
+      glow(ctx, 0, 0, 16, color, 0.7);
+      ctx.beginPath();
+      ctx.arc(0, 0, 6, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
 
-  function portrait(ctx, id) {
-    portraitBust(ctx, id);
+  function drawSlash(ctx, battle) {
+    var s = battle.slash;
+    var fade, color;
+    if (!s) return;
+    fade = s.max ? s.ttl / s.max : 0;
+    color = s.kind === "faith" ? C.flame : s.kind === "heal" ? C.water : s.kind === "greenfire" ? "#6B8F3E" : s.kind === "magic" ? C.violet : C.bone;
+    ctx.save();
+    ctx.globalAlpha = 0.35 + fade * 0.55;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    if (s.kind === "heal" || s.kind === "faith" || s.kind === "magic" || s.kind === "greenfire") {
+      ctx.arc(s.x, s.y, 16 + (1 - fade) * 18, 0, Math.PI * 2);
+    } else {
+      ctx.arc(s.x, s.y, 26, -1.05, 0.95);
+    }
+    ctx.stroke();
+    glow(ctx, s.x, s.y, 26, color, fade * 0.55);
+    ctx.restore();
   }
 
-  Roak.drawStory = function (ctx, state, t) {
+  function portraitKey(id) {
+    if (id === "runlan") return "pRunlan";
+    if (id === "calypsa") return "pCalypsa";
+    if (id === "vallen") return "pVallen";
+    if (id === "van") return "pVan";
+    if (id === "kael") return "pKael";
+    if (id === "seraphiel") return "cSeraphiel";
+    if (id === "vorthak") return "cVorthak";
+    if (id === "durgan") return "cDurgan";
+    if (id === "roak") return "cRoak";
+    if (id === "noctheris") return "cNoctheris";
+    return null;
+  }
+
+  Roak.drawStory = function (ctx, state) {
     var beat = state.story && Roak.story[state.story.id];
     var line = beat && beat.lines[state.story.line];
     var bg = (beat && beat.bg) || "camp";
-    if (bg === "fernfield") {
-      sky(ctx, true, true);
-      hills(ctx, 168);
-      fernRuin(ctx, t);
-      wheat(ctx, 250, t, 2);
-      ground(ctx, 280, "#3A322C");
-    } else if (bg === "watch") {
-      sky(ctx, false, false);
-      hills(ctx, 168);
-      treeLine(ctx, 224);
-      ground(ctx, 232, "#3C4632");
-      road(ctx, 360, 80);
-    } else if (bg === "kael") {
-      sky(ctx, true, true);
-      hills(ctx, 168);
-      treeLine(ctx, 224);
-      ground(ctx, 232, "#4A4034");
-      road(ctx, 340, 90);
-      drawKael(ctx, 620, 430, { phase: 1 }, t);
-    } else if (bg === "road") {
-      sky(ctx, false, false);
-      hills(ctx, 168);
-      treeLine(ctx, 224);
-      ground(ctx, 232, "#5A6844");
-      road(ctx, 336, 72);
-    } else {
-      sky(ctx, true, true);
-      hills(ctx, 168);
-      fernRuin(ctx, t);
-      ground(ctx, 256, "#4A4034");
-      fire(ctx, 472, 448, t, true);
+    var key = line && portraitKey(line.portrait);
+    var img;
+    if (bg === "fernfield" || bg === "camp") cover(ctx, images.fernfield);
+    else if (bg === "watch") cover(ctx, images.watch);
+    else if (bg === "kael") cover(ctx, images.kaelScene);
+    else if (bg === "forest") cover(ctx, images.forest);
+    else if (bg === "moors") cover(ctx, images.moors);
+    else if (bg === "spires") cover(ctx, images.spires);
+    else if (bg === "pit") cover(ctx, images.pit);
+    else cover(ctx, images.road);
+    if (key && (images[key] || keyed[key])) {
+      img = keyed[key] || images[key];
+      var ph = 373;
+      var pw = Math.round(ph * (img.width / img.height));
+      ctx.drawImage(img, 36, 28, pw, ph);
     }
-    if (line && (drawers[line.portrait] || line.portrait === "kael")) portrait(ctx, line.portrait);
-    wash(ctx, 0, 0, Roak.W, Roak.H, "#1A1714", 0.18);
-    grain(ctx);
+    ctx.fillStyle = "rgba(26,23,20,0.18)";
+    ctx.fillRect(0, 0, Roak.W, Roak.H);
   };
 
+  function holdPulse(t, period, seed, width) {
+    var f = ((t + seed) / period) % 1;
+    if (f < 0) f += 1;
+    if (f > width) return 0;
+    return Math.sin((f / width) * Math.PI);
+  }
+
+  function bestiaryMotion(entry, t) {
+    var kind = (entry && (entry.kind || entry.id)) || "";
+    var id = (entry && entry.id) || "";
+    var name = (entry && entry.name) || "";
+    var seed = hashSeed(id || kind);
+    var still = { x: 0, y: 0, scaleX: 1, scaleY: 1, rot: 0, lean: 0 };
+    var pant, sniff, settle, crouch, hover, flap, breath, bellows, shiver;
+    if (reduced()) return still;
+    if (id === "crow") {
+      flap = Math.abs(Math.sin(t * 7.2 + seed));
+      hover = holdPulse(t, 3.2, seed, 0.28);
+      return { x: 0, y: -3 - flap * 2, scaleX: 1 + flap * 0.04, scaleY: 1 - flap * 0.05, rot: hover * 0.03, lean: 0 };
+    }
+    if (id === "spider") {
+      sniff = holdPulse(t, 2.8, seed, 0.2);
+      return { x: 0, y: 2, scaleX: 1 + sniff * 0.03, scaleY: 0.94 - sniff * 0.03, rot: sniff * 0.04, lean: 0 };
+    }
+    if (id === "strawman") {
+      settle = holdPulse(t, 5.2, seed, 0.18);
+      return { x: 0, y: 0, scaleX: 1, scaleY: 1 - settle * 0.03, rot: settle * 0.04, lean: 0 };
+    }
+    if (id === "sludge") {
+      breath = idleBreath(t, 0.7, seed);
+      settle = holdPulse(t, 4.6, seed, 0.3);
+      return { x: 0, y: settle * 2, scaleX: 1 + breath * 0.03, scaleY: 0.92 + breath * 0.04, rot: 0, lean: 0 };
+    }
+    if (kind === "hound" || name === "Bellows-hound" || id === "bellows") {
+      pant = Math.abs(Math.sin(t * (id === "bellows" || name === "Bellows-hound" ? 3.4 : 4.6) + seed));
+      sniff = holdPulse(t, id === "bellows" ? 4.8 : 3.6, seed, 0.22);
+      bellows = id === "bellows" || name === "Bellows-hound" ? Math.sin(t * 2.8 + seed) : 0;
+      return {
+        x: 0,
+        y: 0,
+        scaleX: 1 + pant * 0.012 + bellows * 0.02,
+        scaleY: 1 + pant * 0.02 - sniff * 0.05,
+        rot: sniff * 0.05,
+        lean: sniff * 0.08
+      };
+    }
+    if (kind === "husk" || kind === "thrall") {
+      settle = holdPulse(t, kind === "thrall" ? 6.4 : 5.6, seed, 0.28);
+      breath = idleBreath(t, kind === "thrall" ? 0.62 : 0.74, seed);
+      shiver = kind === "thrall" ? Math.sin(t * 7.2 + seed) * 0.004 : 0;
+      return { x: 0, y: settle * 2, scaleX: 1, scaleY: 1 + breath * 0.01 - settle * 0.03, rot: shiver, lean: 0 };
+    }
+    if (kind === "golem" || name === "Iron-boar" || name === "Anvil sentinel" || id === "ironboar" || id === "boar") {
+      settle = holdPulse(t, 6.8, seed, 0.24);
+      return { x: 0, y: settle * 3, scaleX: 1 + settle * 0.02, scaleY: 1 - settle * 0.045, rot: 0, lean: 0 };
+    }
+    if (kind === "aetherion" || kind === "vorthak") {
+      hover = Math.sin(t * 0.85 + seed);
+      flap = holdPulse(t, 4.2, seed, 0.3);
+      return { x: 0, y: -8 + hover * 4 - flap * 3, scaleX: 1 + flap * 0.03, scaleY: 1 - flap * 0.02, rot: hover * 0.01, lean: 0 };
+    }
+    if (kind === "stalker") {
+      crouch = 0.55 + holdPulse(t, 3.8, seed, 0.26) * 0.45;
+      return { x: 0, y: crouch * 4, scaleX: 1 + crouch * 0.03, scaleY: 1 - crouch * 0.07, rot: 0, lean: 0.04 };
+    }
+    if (kind === "briar") {
+      flap = holdPulse(t, 4.6, seed, 0.2);
+      breath = idleBreath(t, 0.9, seed);
+      return { x: 0, y: 0, scaleX: 1 + flap * 0.025, scaleY: 1 + breath * 0.012, rot: flap * 0.02, lean: 0 };
+    }
+    if (kind === "noctheris") {
+      breath = idleBreath(t, 0.7, seed);
+      settle = holdPulse(t, 5.4, seed, 0.26);
+      return { x: 0, y: -2 + breath * 1.5, scaleX: 1 + settle * 0.02, scaleY: 1 + breath * 0.012, rot: 0, lean: 0 };
+    }
+    if ((entry && entry.boss) || kind === "kael" || kind === "seraphiel" || kind === "durgan" || kind === "roak" || kind === "reaver") {
+      breath = idleBreath(t, 0.92, seed);
+      settle = holdPulse(t, 5.8, seed, 0.22);
+      return { x: 0, y: settle * 1.5, scaleX: 1 - breath * 0.006, scaleY: 1 + breath * 0.014 - settle * 0.02, rot: 0, lean: settle * 0.03 };
+    }
+    if (kind === "bladesinger") {
+      breath = idleBreath(t, 1.45, seed);
+      settle = holdPulse(t, 3.4, seed, 0.18);
+      return { x: 0, y: 0, scaleX: 1, scaleY: 1 + breath * 0.016, rot: settle * 0.02, lean: settle * 0.04 };
+    }
+    if (kind === "thorn") {
+      breath = idleBreath(t, 1.05, seed);
+      settle = holdPulse(t, 4.8, seed, 0.24);
+      return { x: 0, y: 0, scaleX: 1 + settle * 0.015, scaleY: 1 + breath * 0.012, rot: 0, lean: 0 };
+    }
+    breath = idleBreath(t, 1.18, seed);
+    settle = holdPulse(t, 4.4, seed, 0.2);
+    return { x: 0, y: 0, scaleX: 1 - breath * 0.005, scaleY: 1 + breath * 0.014 - settle * 0.02, rot: 0, lean: settle * 0.025 };
+  }
+
+  var beastThumbs = {};
+  var followerThumb = "";
+
+  function paintThumb(scene, cut) {
+    var canvas = document.createElement("canvas");
+    var ctx;
+    canvas.width = 96;
+    canvas.height = 128;
+    ctx = canvas.getContext("2d");
+    if (scene) ctx.drawImage(scene, scene.width * 0.28, scene.height * 0.18, scene.width * 0.44, scene.height * 0.7, 0, 0, 96, 128);
+    else {
+      ctx.fillStyle = C.soot;
+      ctx.fillRect(0, 0, 96, 128);
+    }
+    ctx.fillStyle = "rgba(26,22,19,0.18)";
+    ctx.fillRect(0, 0, 96, 128);
+    if (cut) ctx.drawImage(cut, 10, 18, 76, 104);
+    return canvas.toDataURL("image/jpeg", 0.86);
+  }
+
+  function makeBeastThumbs() {
+    var i, entry, scene, cut, key;
+    if (!Roak.bestiary) return;
+    for (i = 0; i < Roak.bestiary.length; i++) {
+      entry = Roak.bestiary[i];
+      scene = bestiaryScene(entry, true);
+      key = cutKey(entry.kind, entry.name);
+      cut = keyed[key] || images[key];
+      beastThumbs[entry.id] = paintThumb(scene, cut);
+    }
+    followerThumb = paintThumb(images.roadEast || images.road || images.battle, keyed.cFollower || images.cFollower);
+  }
+
+  Roak.beastThumb = function (entry) {
+    if (!entry) return "";
+    return beastThumbs[entry.id] || "";
+  };
+
+  Roak.foeThumb = function (enemy) {
+    var id = Roak.bestiaryIdForEnemy ? Roak.bestiaryIdForEnemy(enemy) : null;
+    var entry = id && Roak.bestiaryById ? Roak.bestiaryById(id) : null;
+    if (entry && beastThumbs[entry.id]) return beastThumbs[entry.id];
+    return paintThumb(images.roadEast || images.battle, keyed[cutKey(enemy && enemy.kind, enemy && enemy.name)]);
+  };
+
+  Roak.followerThumb = function () {
+    return followerThumb;
+  };
+
+  function bestiaryScene(entry, met) {
+    if (!entry || !met) return images.roadEast || images.road || images.battle;
+    if (entry.id === "stray" || entry.id === "spider" || entry.id === "sludge") return images.hartwickOutskirts || images.battle;
+    if (entry.id === "kael") return images.kaelScene;
+    if (entry.id === "reaver" || entry.id === "mawhound" || entry.id === "cultist") return images.crownhaven || images.moors;
+    if (entry.id === "hearthwraith" || entry.id === "strawman" || entry.id === "hollow" || entry.id === "boar") return images.fernfield || images.battle;
+    if (entry.region === "forest") return images.forest;
+    if (entry.region === "demesne") return images.moors;
+    if (entry.region === "spires") return images.spires;
+    if (entry.region === "pit") return images.pit;
+    if (entry.id === "pilgrim" || entry.id === "brigand" || entry.id === "reeve" || entry.id === "crow" || entry.id === "whisper") {
+      return images.roadEast || images.battle;
+    }
+    return images.battle;
+  }
+
+  function drawBestiary(ctx, state, t) {
+    var entry = Roak.bestiaryById ? Roak.bestiaryById(state.selectedBestiary || state.lastBestiary) : null;
+    var fake, h, faceLeft, scene, hover;
+    if (!entry && Roak.bestiary && Roak.bestiary.length) entry = Roak.bestiary[0];
+    scene = bestiaryScene(entry, true);
+    cover(ctx, scene, t, true);
+    drawRoadScenery(ctx, t, entry && entry.region ? entry.region : "greenfields");
+    if (entry && (entry.id === "stray" || entry.id === "spider")) {
+      drawSmoke(ctx, 210, 168, t);
+      drawSmoke(ctx, 640, 154, t);
+    }
+    if (entry && (entry.id === "reaver" || entry.id === "mawhound")) {
+      drawSmoke(ctx, 470, 92, t);
+      drawFireGlow(ctx, t, 512, 128);
+    }
+    if (!entry) return;
+    fake = {
+      id: entry.id,
+      kind: entry.kind,
+      name: entry.name,
+      team: "enemy",
+      boss: !!entry.boss,
+      row: 1,
+      col: 1,
+      stagePose: bestiaryMotion(entry, t)
+    };
+    if (entry.kind === "briar") h = 300;
+    else if (entry.kind === "aetherion" || entry.kind === "vorthak") h = 340;
+    else if (entry.id === "crow") h = 280;
+    else if (entry.boss) h = 420;
+    else h = 390;
+    faceLeft = true;
+    hover = fake.stagePose && fake.stagePose.y < -1;
+    ctx.save();
+    ctx.fillStyle = "rgba(26,22,19," + (hover ? 0.22 : 0.34) + ")";
+    ctx.beginPath();
+    ctx.ellipse(512, 512, hover ? 110 : 128, hover ? 16 : 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    drawCutout(ctx, entry.kind, 512, 510, fake, t, h, faceLeft, null);
+    ctx.fillStyle = "rgba(42,34,28,0.82)";
+    ctx.fillRect(22, 18, 300, 90);
+    ctx.strokeStyle = "rgba(201,168,76,0.55)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(22, 18, 300, 90);
+    ctx.fillStyle = C.wheat;
+    ctx.font = "13px 'Source Sans 3', 'Segoe UI', sans-serif";
+    ctx.fillText("BESTIARY", 36, 40);
+    ctx.fillStyle = C.bone;
+    ctx.font = "700 22px 'Source Sans 3', 'Segoe UI', sans-serif";
+    ctx.fillText(entry.name, 36, 68);
+    ctx.font = "14px 'Source Sans 3', 'Segoe UI', sans-serif";
+    ctx.fillText(entry.regionName || entry.region, 36, 92);
+  }
+
   Roak.battleAnchor = battleAnchor;
+  Roak.artReady = function () { return ready; };
   Roak.draw = function (ctx, state, t) {
     Roak.time = t;
-    if (state.screen === "road" || state.screen === "prepare") drawRoadScreen(ctx, state, t);
+    if (state.screen === "title") drawHome(ctx, state, t);
+    else if (state.screen === "road" || state.screen === "prepare") drawRoadScreen(ctx, state, t);
     else if (state.screen === "battle" || state.screen === "result") drawBattle(ctx, state, t);
+    else if (state.screen === "bestiary") drawBestiary(ctx, state, t);
     else drawHome(ctx, state, t);
   };
 
   Roak.hitHome = function (x, y) {
-    var i, p;
-    for (i = Roak.plots.length - 1; i >= 0; i--) {
-      p = Roak.plots[i];
-      if (x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) return i;
+    var i, p, order;
+    order = Roak.plots.map(function (entry, index) {
+      return { plot: entry, index: index };
+    }).sort(function (a, c) { return c.plot.cy - a.plot.cy; });
+    for (i = 0; i < order.length; i++) {
+      p = order[i].plot;
+      if (Math.abs(x - p.cx) / (p.w / 2) + Math.abs(y - p.cy) / (p.h / 2) <= 1) return order[i].index;
+      if (Math.abs(x - p.cx) <= p.w * 0.38 && y >= p.cy - p.h * 1.35 && y <= p.cy + p.h / 2) return order[i].index;
     }
     return -1;
   };
 
-  Roak.hitNode = function (x, y) {
-    var i, n;
-    for (i = 0; i < Roak.nodes.length; i++) {
-      n = Roak.nodes[i];
-      if (Math.abs(x - n.x) <= 28 && Math.abs(y - (n.y + 8)) <= 32) return n.id;
-    }
-    return null;
-  };
 })();

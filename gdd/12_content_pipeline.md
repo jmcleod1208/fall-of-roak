@@ -4,6 +4,10 @@
 
 Define how new content is created, reviewed, balanced, tested, and shipped.
 
+## Art assets
+
+New character art starts from a production sheet in the locked anime style, then portraits and battle cut-outs. See `art/ART_DIRECTION.md`. Do not generate a hero from text memory after a sheet exists.
+
 ## Status
 
 **Design State:** Unlocked template.

@@ -16,6 +16,7 @@ Define the game at the product and experience level before individual systems ar
 - **Genre Frame:** Auto-battler and town-management idle RPG.
 - **Tone Frame:** High-fantasy, dark, Witcher-adjacent.
 - **Lore Source:** Lore bible remains the source of truth for canon.
+- **Art Source:** `art/ART_DIRECTION.md`. Master style is anime production art.
 - **First Build Scope:** Alpha.
 - **Target Platforms:** PC / Steam, mobile, and website.
 

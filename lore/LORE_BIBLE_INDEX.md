@@ -10,7 +10,7 @@
 - **Genre.** Story-driven fantasy auto-battler RPG.
 - **Pitch.** Four heroes survive the burning of their village (Fernfield) and march east across the kingdom of Eadenreach to cut down Ro'ak, a half-orc warlord whose corrupting army threatens to swallow the world. The deeper truth: Ro'ak is the vessel of Noctheris, an old god in a cracked prison, using him to corrupt Halig from within. Killing Ro'ak is only the threshold of the real war.
 - **Tone.** Grounded sword-and-sorcery, Witcher-adjacent. Medieval, lived-in, magic rare enough to feel wondrous and dangerous, dragons and old gods half-believed until they aren't.
-- **Public GitHub repo.** https://github.com/jmcleod1208/fall-of-roak — contains the eleven lore files in `lore/`. No images committed; art direction is intentionally open.
+- **Public GitHub repo.** https://github.com/jmcleod1208/fall-of-roak — lore, GDD, and the playable slice. Art direction is locked in `art/ART_DIRECTION.md`: anime production sheets, clean linework, cel color.
 
 ---
 
@@ -52,7 +52,7 @@ The fourth party member is Van. The Skye family is the heart of the party.
 6. **Vallen is a Skye, not Valerian blood.** House Valerian is extinct.
 7. **Crownhaven fell in Year 0 AC.** The current year is Year 500 AC. The game opens in spring of 500 AC; the endgame is winter 500 AC.
 8. **No emojis. No italic markdown.** Bold and headers are fine.
-9. **No image generation in this project.** User is determining art style independently and does not want lore entries pre-anchored by AI-generated visuals.
+9. **Art style is locked.** Anime production art, as written in `art/ART_DIRECTION.md`. Lore text still does not depend on any one generated picture.
 
 ---
 

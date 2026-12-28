@@ -7,22 +7,13 @@ The party of four — Runlan, Calypsa, Vallen Skye and Vander de la Cruz — wal
 ## Repository structure
 
 ```
-lore/
-  00_overview.md       Pitch, tone, themes
-  01_world.md          Eadenreach, Halig, Creator, the Five Old Gods, races, magic, geography
-  02_history.md        Five eras of the world (Making → Present 500 AC)
-  03_factions.md       Eight active factions
-  04_characters.md     The four heroes, Ro'ak, Noctheris, the four lieutenants, named creatures
-  05_locations.md      Eleven places, west to east
-  06_systems.md        Creator, magic, corruption, technology, religion, languages, game systems
-  07_bestiary.md       Region-by-region creature catalog (Regions 1–2 complete; 3–5 pending)
-  08_items_artifacts.md  (pending)
-  09_plot.md             (pending)
-  10_glossary.md         (pending)
-  ideas.md               Working notes
+lore/                  Lore bible
+gdd/                   Game design document
+art/ART_DIRECTION.md   Locked visual direction
+index.html             Playable campaign from Fernfield to the Pit
 ```
 
-**Note on visual art:** No character art, concept art, or visual references are committed to this repo yet. Art direction is intentionally open — the lore should stand on its own and not be pre-anchored to any specific style.
+**Note on visual art:** The master style is anime production art: clean ink linework, character sheets, and cel-colored figures, with a grounded Ash and Wheat palette. See `art/ART_DIRECTION.md`. Lore remains the source of truth for who people are and what they wear.
 
 ## Status
 
