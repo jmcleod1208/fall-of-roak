@@ -618,6 +618,7 @@ Roak.createState = function () {
       calypsa: { c: 3, r: 2 }
     },
     selectedUnit: "van",
+    bagSlots: [],
     revivePacked: false,
     farming: null,
     caravan: null,

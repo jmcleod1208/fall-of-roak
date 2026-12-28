@@ -236,6 +236,7 @@
     prev = Roak.heldGear(state, unitId, Roak.gearSlot ? Roak.gearSlot(item.id) : "weapon");
     if (prev) prev.holder = item.holder;
     item.holder = unitId;
+    if (Roak.syncBags) Roak.syncBags(state);
     return true;
   };
 
@@ -245,7 +246,144 @@
     if (!weapon && !armor) return false;
     if (weapon) weapon.holder = null;
     if (armor) armor.holder = null;
+    if (Roak.syncBags) Roak.syncBags(state);
     return true;
+  };
+
+  Roak.BAG_SLOTS = 32;
+
+  function bagEntryKey(entry) {
+    if (!entry) return "";
+    if (entry.kind === "gear") return "g:" + entry.uid;
+    if (entry.kind === "relic") return "r:" + entry.id;
+    return "s:" + entry.kind;
+  }
+
+  function gearByUid(state, uid) {
+    var i;
+    for (i = 0; i < (state.gear || []).length; i++) if (state.gear[i].uid === uid) return state.gear[i];
+    return null;
+  }
+
+  Roak.bagContents = function (state) {
+    var list = [];
+    var i, item;
+    for (i = 0; i < (state.gear || []).length; i++) {
+      item = state.gear[i];
+      if (!item.holder) list.push({ kind: "gear", uid: item.uid, id: item.id });
+    }
+    for (i = 0; i < (state.relics || []).length; i++) {
+      list.push({ kind: "relic", id: state.relics[i] });
+    }
+    if ((state.partySalves || 0) > 0) list.push({ kind: "salves", count: state.partySalves });
+    if ((state.partyBandages || 0) > 0) list.push({ kind: "bandages", count: state.partyBandages });
+    return list;
+  };
+
+  Roak.syncBags = function (state) {
+    var want = {};
+    var contents = Roak.bagContents(state);
+    var slots, i, key, empty;
+    if (!state.bagSlots) state.bagSlots = [];
+    slots = state.bagSlots;
+    while (slots.length < Roak.BAG_SLOTS) slots.push(null);
+    for (i = 0; i < contents.length; i++) want[bagEntryKey(contents[i])] = contents[i];
+    for (i = 0; i < slots.length; i++) {
+      key = bagEntryKey(slots[i]);
+      if (!key) continue;
+      if (!want[key]) slots[i] = null;
+      else {
+        slots[i] = want[key];
+        delete want[key];
+      }
+    }
+    for (key in want) {
+      empty = -1;
+      for (i = 0; i < slots.length; i++) if (!slots[i]) { empty = i; break; }
+      if (empty === -1) slots.push(want[key]);
+      else slots[empty] = want[key];
+    }
+    return slots;
+  };
+
+  Roak.moveBagSlot = function (state, from, to) {
+    var slots, swap;
+    Roak.syncBags(state);
+    slots = state.bagSlots;
+    if (from === to || from < 0 || to < 0 || from >= slots.length || to >= slots.length) return false;
+    swap = slots[to];
+    slots[to] = slots[from];
+    slots[from] = swap;
+    return true;
+  };
+
+  Roak.firstEmptyBag = function (state) {
+    var i;
+    Roak.syncBags(state);
+    for (i = 0; i < state.bagSlots.length; i++) if (!state.bagSlots[i]) return i;
+    state.bagSlots.push(null);
+    return state.bagSlots.length - 1;
+  };
+
+  Roak.equipFromBag = function (state, bagIndex, unitId) {
+    var slots, entry, item, slot, prev;
+    if (!Roak.unitDef(state, unitId)) return false;
+    Roak.syncBags(state);
+    slots = state.bagSlots;
+    entry = slots[bagIndex];
+    if (!entry || entry.kind !== "gear") return false;
+    item = gearByUid(state, entry.uid);
+    if (!item || item.holder) return false;
+    slot = Roak.gearSlot(item.id);
+    prev = Roak.heldGear(state, unitId, slot);
+    if (prev) prev.holder = null;
+    item.holder = unitId;
+    slots[bagIndex] = prev ? { kind: "gear", uid: prev.uid, id: prev.id } : null;
+    Roak.syncBags(state);
+    return true;
+  };
+
+  Roak.unequipToBag = function (state, unitId, slot, bagIndex) {
+    var held, slots, dest;
+    held = Roak.heldGear(state, unitId, slot);
+    if (!held) return false;
+    Roak.syncBags(state);
+    slots = state.bagSlots;
+    dest = bagIndex;
+    if (dest == null || dest < 0 || dest >= slots.length || slots[dest]) dest = Roak.firstEmptyBag(state);
+    held.holder = null;
+    slots[dest] = { kind: "gear", uid: held.uid, id: held.id };
+    Roak.syncBags(state);
+    return true;
+  };
+
+  Roak.unitSheet = function (state, unitId) {
+    var src = Roak.unitDef(state, unitId);
+    var load, weapon, armor, hp, atk, def, crit;
+    if (!src) return null;
+    load = Roak.heldLoadout(state, unitId);
+    weapon = load.weapon ? Roak.gearDef(load.weapon.id) : null;
+    armor = load.armor ? Roak.gearDef(load.armor.id) : null;
+    hp = src.hp + (src.follower ? 0 : (built(state, "hearth") ? 12 : 0));
+    atk = src.atk + (src.follower ? 0 : (built(state, "smith") ? 4 : 0)) + (weapon ? weapon.atk : 0) + (armor ? armor.atk : 0);
+    def = src.def + (weapon ? weapon.def : 0) + (armor ? armor.def : 0);
+    crit = 0.1 + (src.spd || 0) * 0.004;
+    if (src.id === "vallen") crit += 0.05;
+    if (crit > 0.35) crit = 0.35;
+    return {
+      unit: src,
+      weapon: load.weapon,
+      armor: load.armor,
+      weaponDef: weapon,
+      armorDef: armor,
+      hp: hp,
+      atk: atk,
+      def: def,
+      spd: src.spd,
+      crit: crit,
+      heal: src.heal || 0,
+      healPower: src.healPower || 0
+    };
   };
 
   Roak.craftGear = function (state, gearId) {
@@ -255,6 +393,7 @@
     if (!pay(state, def.craft)) return false;
     state.gear.push({ uid: state.nextUid, id: def.id, holder: null });
     state.nextUid += 1;
+    if (Roak.syncBags) Roak.syncBags(state);
     say(state, def.name + " is made at the smithy. It cannot be improved after this.");
     return true;
   };

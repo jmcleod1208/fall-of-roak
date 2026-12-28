@@ -1,6 +1,9 @@
 (function () {
   var canvas = document.getElementById("view");
   var panel = document.getElementById("panel");
+  var companyUi = document.getElementById("company-ui");
+  var itemTip = document.getElementById("item-tip");
+  var itemGhost = document.getElementById("item-ghost");
   var resourcesEl = document.getElementById("resources");
   var storyEl = document.getElementById("story");
   var storyArt = document.getElementById("story-art");
@@ -25,6 +28,8 @@
   var lastRes = {};
   var lastStoryKey = "";
   var lastEyebrow = "";
+  var lastPanelScreen = "";
+  var revealBrief = false;
 
   function normalize(s) {
     var fresh = Roak.createState();
@@ -52,6 +57,8 @@
     if (s.selectedPlot == null) s.selectedPlot = 0;
     if (Roak.ensureSites) Roak.ensureSites(s);
     if (!s.selectedUnit) s.selectedUnit = "van";
+    if (!s.bagSlots) s.bagSlots = [];
+    if (Roak.syncBags) Roak.syncBags(s);
     if (s.selectedNode == null) s.selectedNode = "ash";
     if (s.selectedBestiary == null) s.selectedBestiary = "brigand";
     if (!s.lastBestiary) s.lastBestiary = s.selectedBestiary || "brigand";
@@ -65,6 +72,7 @@
     if (s.screen === "battle" || s.screen === "result" || s.screen === "prepare") {
       s.screen = s.partyAway ? "road" : "home";
     }
+    if (s.screen === "bags") s.screen = "character";
     if (!s.seen.fall && !s.story) s.story = { id: "fall", line: 0 };
     if (s.testing == null) s.testing = false;
     if (!s.onboard) s.onboard = {};
@@ -190,6 +198,7 @@
       "<div class=\"nav tabs\">" +
       "<button class=\"tab\" data-action=\"goto\" data-screen=\"home\" aria-pressed=\"" + (state.screen === "home") + "\">Homefront</button>" +
       "<button class=\"tab\" data-action=\"goto\" data-screen=\"road\" " + (state.partyAway ? "" : "disabled") + " aria-pressed=\"" + (state.screen === "road" || state.screen === "prepare") + "\">East road</button>" +
+      "<button class=\"tab\" data-action=\"goto\" data-screen=\"character\" aria-pressed=\"" + (state.screen === "character" || state.screen === "bags") + "\">Company</button>" +
       "<button class=\"tab\" data-action=\"goto\" data-screen=\"bestiary\" aria-pressed=\"" + (state.screen === "bestiary") + "\">Bestiary</button>" +
       "</div>" +
       (state.testing
@@ -241,7 +250,6 @@
 
   function gearHtml(assigning) {
     var html = "<h3>Gear</h3>";
-    var i, item, def, holder, unit;
     html += "<p class=\"meta\">Gear can be found, made at the smithy, and worn. It cannot be upgraded. Each person may wear one weapon and one piece of armor.</p>";
     if (Roak.built(state, "smith") && !assigning) {
       html += "<div class=\"build-list\">";
@@ -252,36 +260,148 @@
       });
       html += "</div>";
     }
-    if (state.relics && state.relics.length) {
-      html += "<h3>Kept things</h3>";
-      state.relics.forEach(function (rid) {
-        var relic = Roak.relicDef(rid) || { name: rid, note: "" };
-        html += "<p>" + esc(relic.name) + "<span class=\"meta\">" + esc(relic.note) + "</span></p>";
-      });
-    }
-    if (!state.gear.length) {
-      html += "<p>No gear yet. The road will yield some.</p>";
-      return html;
-    }
-    html += "<div class=\"gear-list\">";
-    for (i = 0; i < state.gear.length; i++) {
-      item = state.gear[i];
-      def = Roak.gearDef(item.id) || { name: item.id, atk: 0, def: 0 };
-      holder = item.holder ? Roak.unitDef(state, item.holder) : null;
-      html += "<div class=\"enemy-line\"><span>" + esc(def.name) + "<span class=\"meta\">" + esc(def.slot || "weapon") + " · +" + def.atk + " attack, +" + def.def + " defense" +
-        (def.skill === "aim" ? " · aimed shots" : def.skill === "mend" ? " · stronger mending" : def.skill === "faith" ? " · stronger blessing" : def.skill === "edge" ? " · heavier strikes" : "") +
-        " · " + (holder ? esc(holder.name) : "unassigned") + "</span></span>";
-      if (assigning) {
-        unit = state.selectedUnit;
-        html += "<button data-action=\"equip\" data-uid=\"" + item.uid + "\" " + (!unit ? "disabled" : "") + ">Give to selected</button>";
-      }
-      html += "</div>";
-    }
+    html += "<p>Open Company to dress the party and see every kept piece, relic, and packed healing.</p>";
+    html += "<div class=\"stack\">";
+    html += "<button data-action=\"goto\" data-screen=\"character\">Open company</button>";
     html += "</div>";
-    if (assigning && state.selectedUnit) {
-      html += "<button data-action=\"unequip\">Take gear from selected</button>";
+    return html;
+  }
+
+  function skillText(skill) {
+    if (skill === "aim") return "Aimed shots";
+    if (skill === "mend") return "Stronger mending";
+    if (skill === "faith") return "Stronger blessing";
+    if (skill === "edge") return "Heavier strikes";
+    return "";
+  }
+
+  function itemTitle(entry) {
+    var def;
+    if (!entry) return "";
+    if (entry.kind === "gear") return (Roak.gearDef(entry.id) || { name: entry.id }).name;
+    if (entry.kind === "relic") return (Roak.relicDef(entry.id) || { name: entry.id }).name;
+    if (entry.kind === "salves") return "Salve";
+    if (entry.kind === "bandages") return "Bandage";
+    def = { name: entry.id || entry.kind };
+    return def.name;
+  }
+
+  function itemTipHtml(entry, compareUnit) {
+    var def, relic, worn, wornDef, html, sheet;
+    if (!entry) return "";
+    html = "";
+    if (entry.kind === "gear") {
+      def = Roak.gearDef(entry.id) || { name: entry.id, slot: "weapon", atk: 0, def: 0, tier: "early" };
+      html += "<p class=\"tip-name tier-" + esc(def.tier || "early") + "\">" + esc(def.name) + "</p>";
+      html += "<p class=\"tip-slot\">" + esc(def.slot === "armor" ? "Armor" : "Weapon") + "</p>";
+      if (def.atk) html += "<p>+" + def.atk + " Attack</p>";
+      if (def.def) html += "<p>+" + def.def + " Defense</p>";
+      if (skillText(def.skill)) html += "<p class=\"tip-skill\">" + esc(skillText(def.skill)) + "</p>";
+      html += "<p class=\"tip-note\">Gear can be found or made. It cannot be upgraded.</p>";
+      if (compareUnit) {
+        sheet = Roak.unitSheet(state, compareUnit);
+        worn = sheet && (def.slot === "armor" ? sheet.armor : sheet.weapon);
+        if (worn && worn.uid !== entry.uid) {
+          wornDef = Roak.gearDef(worn.id) || { name: worn.id, atk: 0, def: 0 };
+          html += "<div class=\"tip-compare\"><p class=\"tip-equipped\">Currently equipped</p>";
+          html += "<p class=\"tip-name tier-" + esc(wornDef.tier || "early") + "\">" + esc(wornDef.name) + "</p>";
+          if (wornDef.atk) html += "<p>+" + wornDef.atk + " Attack</p>";
+          if (wornDef.def) html += "<p>+" + wornDef.def + " Defense</p>";
+          if (skillText(wornDef.skill)) html += "<p class=\"tip-skill\">" + esc(skillText(wornDef.skill)) + "</p>";
+          html += "</div>";
+        }
+      }
+      html += "<p class=\"tip-hint\">Right-click to equip. Drag onto the matching slot.</p>";
+    } else if (entry.kind === "relic") {
+      relic = Roak.relicDef(entry.id) || { name: entry.id, note: "" };
+      html += "<p class=\"tip-name tier-mid\">" + esc(relic.name) + "</p>";
+      html += "<p class=\"tip-slot\">Kept, not worn</p>";
+      html += "<p class=\"tip-note\">" + esc(relic.note) + "</p>";
+    } else if (entry.kind === "salves") {
+      html += "<p class=\"tip-name\">Salve</p>";
+      html += "<p class=\"tip-slot\">Consumable · " + (entry.count || 0) + "</p>";
+      html += "<p class=\"tip-note\">Use: fires on its own when a standing hero falls below 40% health.</p>";
+    } else if (entry.kind === "bandages") {
+      html += "<p class=\"tip-name\">Bandage</p>";
+      html += "<p class=\"tip-slot\">Consumable · " + (entry.count || 0) + "</p>";
+      html += "<p class=\"tip-note\">Use: a packed revive brings a downed hero back to a sliver of health. Leftover bandages bind a hero below 22% health.</p>";
     }
     return html;
+  }
+
+  function bagSlotHtml(entry, index) {
+    var icon = entry && Roak.itemIcon ? Roak.itemIcon(entry) : "";
+    var count = entry && entry.count > 1 ? "<span class=\"slot-count\">" + entry.count + "</span>" : "";
+    return "<button type=\"button\" class=\"bag-slot" + (entry ? " filled" : "") + "\" data-bag=\"" + index + "\"" +
+      (entry ? " data-kind=\"" + entry.kind + "\"" : "") +
+      " aria-label=\"" + esc(entry ? itemTitle(entry) : "Empty bag slot") + "\">" +
+      (icon ? "<img src=\"" + icon + "\" alt=\"\">" : "") + count + "</button>";
+  }
+
+  function bagsHtml() {
+    var html = navHtml();
+    var slots, i, used = 0;
+    Roak.syncBags(state);
+    slots = state.bagSlots;
+    html += onboardHtml("bags");
+    html += "<h2>Company pack</h2>";
+    html += "<p class=\"lede\">The party's bags. Hover a slot for the item. Drag gear onto a character slot, or right-click to equip the selected person.</p>";
+    html += "<div class=\"bag-grid\" id=\"bag-grid\">";
+    for (i = 0; i < slots.length; i++) {
+      if (slots[i]) used += 1;
+      html += bagSlotHtml(slots[i], i);
+    }
+    html += "</div>";
+    html += "<p class=\"bag-foot\"><span>" + used + " / " + slots.length + " slots</span><span>With company: " +
+      (state.partyBandages || 0) + " bandages · " + (state.partySalves || 0) + " salves</span></p>";
+    html += "<p class=\"meta\">Relics stay in the pack. They are kept, not worn. Healing packed for the road sits in these slots until it is spent.</p>";
+    return html;
+  }
+
+  function eqSlotHtml(slot, item) {
+    var def = item ? Roak.gearDef(item.id) : null;
+    var icon = item && Roak.itemIcon ? Roak.itemIcon({ kind: "gear", id: item.id }) : "";
+    var label = slot === "armor" ? "Armor" : "Main hand";
+    return "<button type=\"button\" class=\"eq-slot eq-" + slot + (item ? " filled" : "") + "\" data-equip-slot=\"" + slot + "\" aria-label=\"" +
+      esc(item ? def.name : "Empty " + label + " slot") + "\">" +
+      (icon ? "<img src=\"" + icon + "\" alt=\"\">" : "<span class=\"eq-empty\">" + label + "</span>") +
+      "</button>";
+  }
+
+  function companyUiHtml() {
+    var sheet = Roak.unitSheet(state, state.selectedUnit) || Roak.unitSheet(state, "van");
+    var roster = Roak.partyUnits(state);
+    var html = "";
+    var i, h, unit;
+    if (!sheet) return "";
+    unit = sheet.unit;
+    html += "<div class=\"party-pick\">";
+    for (i = 0; i < roster.length; i++) {
+      h = roster[i];
+      html += "<button type=\"button\" class=\"party-face" + (state.selectedUnit === h.id ? " on" : "") + "\" data-action=\"unit\" data-unit=\"" + h.id + "\" aria-pressed=\"" + (state.selectedUnit === h.id) + "\">" +
+        (h.follower ? "<img src=\"" + (Roak.followerThumb ? Roak.followerThumb() : "") + "\" alt=\"\">" : "<img src=\"art/portraits/" + h.id + ".jpg?v=13\" alt=\"\">") +
+        "<span>" + esc(h.name.split(" ")[0]) + "</span></button>";
+    }
+    html += "</div>";
+    html += "<div class=\"doll-name\"><p class=\"eyebrow-card\">Character</p><h2>" + esc(unit.name) + "</h2><p>" + esc(unit.role) + "</p></div>";
+    html += eqSlotHtml("armor", sheet.armor);
+    html += eqSlotHtml("weapon", sheet.weapon);
+    html += "<div class=\"doll-stats\">";
+    html += "<p class=\"eyebrow-card\">Character stats</p>";
+    html += "<p><span>Health</span><strong>" + sheet.hp + "</strong></p>";
+    html += "<p><span>Attack</span><strong>" + sheet.atk + "</strong></p>";
+    html += "<p><span>Defense</span><strong>" + sheet.def + "</strong></p>";
+    html += "<p><span>Speed</span><strong>" + sheet.spd + "</strong></p>";
+    html += "<p><span>Critical strike</span><strong>" + Math.round(sheet.crit * 100) + "%</strong></p>";
+    if (sheet.heal) html += "<p><span>Mending</span><strong>" + sheet.heal + "</strong></p>";
+    html += "<p class=\"meta\">" + esc(unit.kit) + "</p>";
+    html += "<p class=\"meta\">Drag a weapon or armor from the bags onto the matching slot. Right-click a worn piece to put it back in the pack.</p>";
+    html += "</div>";
+    return html;
+  }
+
+  function companyScreen() {
+    return state.screen === "character" || state.screen === "bags";
   }
 
   function synergyText() {
@@ -430,15 +550,23 @@
     return html;
   }
 
+  function stopKind(node) {
+    return node.storyOnly ? "Reception" : node.boss ? "Boss fight" : "Fight";
+  }
+
   function fightCardHtml(node, next, recoverLeft, index, total) {
     var cleared = state.cleared.indexOf(node.id) !== -1;
     var status = postStatus(node, next);
-    var kind = node.storyOnly ? "Reception" : node.boss ? "Boss fight" : "Fight";
+    var kind = stopKind(node);
     var gear = nodeGearNames(node);
     var relics = nodeRelicNames(node);
-    var html = "<div class=\"fight-card\">";
-    html += "<p class=\"eyebrow-card\">Stop " + (index + 1) + " of " + total + " · " + kind + "</p>";
-    html += "<div class=\"fight-head\"><h3>" + esc(node.name) + "</h3><span class=\"status-pill " + status.toLowerCase().replace(" ", "-") + "\">" + status + "</span></div>";
+    var html = "<article class=\"stop-brief" + (node.boss ? " boss" : "") + (node.storyOnly ? " reception" : "") + "\">";
+    html += "<div class=\"stop-brief-head\">";
+    html += "<div class=\"stop-brief-meta\"><p class=\"stop-kicker\">Stop " + (index + 1) + " of " + total + " · " + kind + "</p>" +
+      "<span class=\"status-pill " + status.toLowerCase().replace(" ", "-") + "\">" + status + "</span></div>";
+    html += "<h3>" + esc(node.name) + "</h3>";
+    html += "</div>";
+    html += "<div class=\"stop-brief-body\">";
     html += "<p>" + esc(cleared ? node.win : node.story) + "</p>";
     if (cleared) html += "<p class=\"meta\">" + (node.storyOnly ? "This stop has already been received." : "This ground has already been taken. Farm it, or move to the next post.") + "</p>";
     else if (next !== node.id) html += "<p class=\"meta\">The company has not reached this stretch yet. Take the posts in order, west to east.</p>";
@@ -463,7 +591,7 @@
     }
     html += "</div>";
     if (recoverLeft > 0) html += "<p>They are recovering. <span data-timer=\"recover\">" + secsUntil(state.recoveringUntil) + "</span></p>";
-    html += "</div>";
+    html += "</div></article>";
     return html;
   }
 
@@ -475,30 +603,53 @@
     var html = navHtml();
     var posts = Roak.regionNodes(regionId);
     var openNode = Roak.nodeById(state.selectedNode);
-    var pi, post, status, selected;
+    var nextPost = next ? Roak.nodeById(next) : null;
+    var pi, post, status, selected, heldCount = 0, openIndex = -1;
+    var nextHere = nextPost && (nextPost.region || "greenfields") === regionId;
     if (state.selectedNode && (!openNode || (openNode.region || "greenfields") !== regionId)) {
       state.selectedNode = next || (posts[0] && posts[0].id) || "";
+      openNode = Roak.nodeById(state.selectedNode);
+    }
+    for (pi = 0; pi < posts.length; pi++) {
+      if (state.cleared.indexOf(posts[pi].id) !== -1) heldCount += 1;
+      if (posts[pi].id === state.selectedNode) openIndex = pi;
     }
     html += "<div class=\"road-card\">";
     html += "<p class=\"eyebrow-card\">" + esc(region.season) + " · " + esc(region.name) + "</p>";
     html += "<h2>March east</h2>";
-    html += "<p class=\"lede\">The company holds the road east. Open a stop in the march list. Take them west to east. Most are fights. Greenwatch is a reception. Held ground can be farmed. Spoils wait in the road cache until you haul them home.</p>";
+    html += "<p class=\"march-tally\">" + heldCount + " of " + posts.length + " held" +
+      (nextHere ? " · Next: " + esc(nextPost.name) : "") + "</p>";
     html += onboardHtml("road");
-    html += "<h3 class=\"section-title\">March order</h3>";
-    html += "<ol class=\"march-list\">";
+    html += "<h3 class=\"road-label\">The road</h3>";
+    html += "<ol class=\"march-rail\">";
     for (pi = 0; pi < posts.length; pi++) {
       post = posts[pi];
       status = postStatus(post, next);
       selected = state.selectedNode === post.id;
-      html += "<li class=\"march-item" + (selected ? " on" : "") + "\">";
-      html += "<button class=\"march-row" + (selected ? " on" : "") + "\" data-action=\"node\" data-node=\"" + post.id + "\" aria-pressed=\"" + selected + "\" aria-expanded=\"" + selected + "\">" +
-        "<span class=\"march-num\">" + (pi + 1) + "</span>" +
-        "<span class=\"march-copy\">" + esc(post.name) + "<span class=\"meta\">" + (post.storyOnly ? "Reception" : post.boss ? "Boss fight" : "Fight") + "</span></span>" +
-        "<span class=\"status-pill " + status.toLowerCase().replace(" ", "-") + "\">" + status + "</span></button>";
-      if (selected) html += fightCardHtml(post, next, recoverLeft, pi, posts.length);
+      html += "<li>";
+      html += "<button class=\"march-stop" +
+        (selected ? " on" : "") +
+        (status === "Held" ? " held" : "") +
+        (next === post.id ? " next" : "") +
+        (post.boss ? " boss" : "") +
+        (post.storyOnly ? " reception" : "") +
+        "\" data-action=\"node\" data-node=\"" + post.id + "\" aria-pressed=\"" + selected + "\" aria-expanded=\"" + selected + "\">" +
+        "<span class=\"stop-mark\">" + (pi + 1) + "</span>" +
+        "<span class=\"stop-copy\"><span class=\"stop-name\">" + esc(post.name) + "</span>" +
+        (post.storyOnly || post.boss ? "<span class=\"stop-kind\">" + stopKind(post) + "</span>" : "") +
+        "</span>" +
+        "<span class=\"stop-status " + status.toLowerCase().replace(" ", "-") + "\">" + status + "</span></button>";
       html += "</li>";
     }
     html += "</ol>";
+    if (openIndex !== -1) html += fightCardHtml(posts[openIndex], next, recoverLeft, openIndex, posts.length);
+    else {
+      html += "<div class=\"stop-brief empty\">";
+      html += "<div class=\"stop-brief-head\"><div class=\"stop-brief-meta\"><p class=\"stop-kicker\">No stop open</p></div><h3>Choose a stop</h3></div>";
+      html += "<div class=\"stop-brief-body\"><p>Open a stop on the road above to read the ground" +
+        (nextHere ? ". The next " + (nextPost.storyOnly ? "stop" : "fight") + " is " + esc(nextPost.name) : "") + ".</p></div>";
+      html += "</div>";
+    }
     html += "<button data-action=\"homeward\" " + (recoverLeft > 0 ? "disabled" : "") + ">Bring the company home</button>";
     html += "<h3>Road cache</h3>";
     if (Roak.cacheEmpty(state.cache)) html += "<p>Empty.</p>";
@@ -565,7 +716,9 @@
         "<span class=\"copy\">" + esc(h.name) + " · " + esc(h.role) + "<span class=\"meta\">" + esc(h.kit) + " · " + esc(gearName) + "</span></span></button>";
     }
     html += "</div>";
-    html += gearHtml(true);
+    html += "<h3>Gear</h3>";
+    html += "<p class=\"meta\">Dress the company on the character sheet. Drag gear from the bags onto a weapon or armor slot.</p>";
+    html += "<div class=\"stack\"><button data-action=\"goto\" data-screen=\"character\">Open company</button></div>";
     html += "<h3>Formation</h3>" + formationHtml();
     html += "<h3 class=\"section-title\">Across the road</h3><div class=\"foe-preview\">";
     for (i = 0; i < node.enemies.length; i++) {
@@ -784,7 +937,8 @@
     if (!state.onboard) state.onboard = {};
     if (state.onboard[where]) return "";
     if (where === "home") text = "Homefront first. Click a plot, raise the hearth hall, then send the company east. Hartwick opens once that hearth stands. Caravans bring road spoils home.";
-    else if (where === "road") text = "Open a stop in the march list. Take them west to east. Most are fights. Greenwatch is a reception. Set the company before a fight. After that, the battle runs on its own.";
+    else if (where === "road") text = "Open a stop on the road. Take them west to east. Most are fights. Greenwatch is a reception. Open the same stop again to close it. Set the company before a fight.";
+    else if (where === "bags" || where === "character") text = "Company opens the character sheet and the bags together. Hover an item for its record. Drag gear onto the matching slot, or right-click to equip the selected person. Right-click a worn piece to put it back.";
     else text = "Place Van in front, Vallen where the line is thin, and Runlan and Calypsa behind. Pack a revive bandage if you have one. Then the fight resolves without orders.";
     return "<div class=\"onboard\"><p>" + text + "</p><button class=\"tiny\" data-action=\"onboard\" data-where=\"" + where + "\">Understood</button></div>";
   }
@@ -827,20 +981,37 @@
     else if (state.screen === "result") html = resultsHtml();
     else if (state.screen === "battle") html = battleHtml();
     else if (state.screen === "bestiary") html = bestiaryHtml();
+    else if (companyScreen()) html = bagsHtml();
     else html = roadHtml();
     panel.innerHTML = html;
+    if (lastPanelScreen !== state.screen) {
+      panel.scrollTop = 0;
+      lastPanelScreen = state.screen;
+    }
     document.querySelector(".layout").classList.toggle("bestiary-view", state.screen === "bestiary");
+    document.querySelector(".layout").classList.toggle("company-view", companyScreen());
     canvas.parentElement.classList.toggle("bestiary-stage", state.screen === "bestiary");
+    canvas.parentElement.classList.toggle("company-stage", companyScreen());
+    if (companyUi) {
+      companyUi.classList.toggle("hidden", !companyScreen());
+      companyUi.innerHTML = companyScreen() ? companyUiHtml() : "";
+    }
     fit();
     var label = "Anime view of " + Roak.siteDef(state.selectedSite || "fernfield").name + ", the Homefront";
     if (state.screen === "title") label = "Anime view of burned Fernfield, the Homefront";
     if (state.screen === "road" || state.screen === "prepare") label = "Anime view of the east road through " + Roak.regionById(Roak.currentRegionId(state)).name + ". The company holds the road, facing east.";
     if (state.screen === "battle" || state.screen === "result") label = "Anime view of the company fighting on the road";
     if (state.screen === "bestiary") label = "Animated bestiary figure";
+    if (companyScreen()) label = "Character sheet for the selected company member";
     canvas.setAttribute("aria-label", label);
     if (state.screen === "bestiary") {
       var openEntry = panel.querySelector(".beast-entry.on");
       if (openEntry) openEntry.scrollIntoView({ block: "nearest" });
+    }
+    if (state.screen === "road" && revealBrief) {
+      var brief = panel.querySelector(".stop-brief");
+      revealBrief = false;
+      if (brief) brief.scrollIntoView({ block: "nearest" });
     }
   }
 
@@ -978,11 +1149,13 @@
     } else if (action === "node") {
       var nodeId = b.getAttribute("data-node");
       state.selectedNode = state.selectedNode === nodeId ? "" : nodeId;
+      revealBrief = false;
       mark();
     } else if (action === "goto") {
       var screen = b.getAttribute("data-screen");
       if (state.trialFight) Roak.restoreTrialIfNeeded(state);
       if (screen === "road" && !state.partyAway) return;
+      if (screen === "bags") screen = "character";
       state.screen = screen;
       state.pendingFarm = false;
       if (screen === "road") state.selectedNode = Roak.nextNodeId(state) || state.selectedNode;
@@ -1030,6 +1203,7 @@
       mark();
     } else if (action === "unit") {
       state.selectedUnit = b.getAttribute("data-unit");
+      if (!companyScreen() && state.screen !== "prepare") state.screen = "character";
       mark();
     } else if (action === "cell") {
       placeUnit(state.selectedUnit, Number(b.getAttribute("data-c")), Number(b.getAttribute("data-r")));
@@ -1114,6 +1288,10 @@
     storyArt.style.height = h + "px";
     storyEl.style.width = w + "px";
     storyEl.style.height = h + "px";
+    if (companyUi) {
+      companyUi.style.width = w + "px";
+      companyUi.style.height = h + "px";
+    }
   }
 
   function frame(now) {
@@ -1156,8 +1334,10 @@
     paintResources();
     paintStory();
     if (uiDirty) {
-      renderPanel();
-      uiDirty = false;
+      if (!itemDrag.active) {
+        renderPanel();
+        uiDirty = false;
+      }
     } else {
       paintTimers();
     }
@@ -1168,12 +1348,217 @@
     requestAnimationFrame(frame);
   }
 
+  var itemDrag = { active: false, moved: false, from: null, entry: null, x: 0, y: 0 };
+
+  function hideTip() {
+    if (!itemTip) return;
+    itemTip.classList.add("hidden");
+    itemTip.innerHTML = "";
+  }
+
+  function showTip(entry, x, y, compare) {
+    var pad = 16;
+    var left, top;
+    if (!itemTip || !entry) return;
+    itemTip.innerHTML = itemTipHtml(entry, compare ? state.selectedUnit : null);
+    itemTip.classList.remove("hidden");
+    left = x + 18;
+    top = y + 18;
+    if (left + itemTip.offsetWidth > window.innerWidth - pad) left = x - itemTip.offsetWidth - 12;
+    if (top + itemTip.offsetHeight > window.innerHeight - pad) top = y - itemTip.offsetHeight - 12;
+    itemTip.style.left = Math.max(pad, left) + "px";
+    itemTip.style.top = Math.max(pad, top) + "px";
+  }
+
+  function bagEntryAt(index) {
+    Roak.syncBags(state);
+    return state.bagSlots[index] || null;
+  }
+
+  function heldEntry() {
+    var sheet;
+    if (!itemDrag.from) return null;
+    if (itemDrag.from.type === "bag") return bagEntryAt(itemDrag.from.index);
+    sheet = Roak.unitSheet(state, state.selectedUnit);
+    if (!sheet) return null;
+    if (itemDrag.from.slot === "armor" && sheet.armor) return { kind: "gear", uid: sheet.armor.uid, id: sheet.armor.id };
+    if (itemDrag.from.slot === "weapon" && sheet.weapon) return { kind: "gear", uid: sheet.weapon.uid, id: sheet.weapon.id };
+    return null;
+  }
+
+  function setGhost(entry, x, y) {
+    var icon;
+    if (!itemGhost) return;
+    if (!entry) {
+      itemGhost.classList.add("hidden");
+      itemGhost.innerHTML = "";
+      return;
+    }
+    icon = Roak.itemIcon ? Roak.itemIcon(entry) : "";
+    itemGhost.innerHTML = icon ? "<img src=\"" + icon + "\" alt=\"\">" : "";
+    itemGhost.classList.remove("hidden");
+    itemGhost.style.left = x + 8 + "px";
+    itemGhost.style.top = y + 8 + "px";
+  }
+
+  function clearDrag() {
+    itemDrag.active = false;
+    itemDrag.moved = false;
+    itemDrag.from = null;
+    itemDrag.entry = null;
+    setGhost(null);
+    document.body.classList.remove("dragging-item");
+  }
+
+  function dropOnBag(index) {
+    var entry = heldEntry();
+    if (!itemDrag.from || !entry) return false;
+    if (itemDrag.from.type === "bag") return Roak.moveBagSlot(state, itemDrag.from.index, index);
+    if (itemDrag.from.type === "equip") return Roak.unequipToBag(state, state.selectedUnit, itemDrag.from.slot, index);
+    return false;
+  }
+
+  function dropOnEquip(slot) {
+    var entry = heldEntry();
+    var def;
+    if (!itemDrag.from || !entry || entry.kind !== "gear") return false;
+    def = Roak.gearDef(entry.id);
+    if (!def || (def.slot || "weapon") !== slot) return false;
+    if (itemDrag.from.type === "bag") return Roak.equipFromBag(state, itemDrag.from.index, state.selectedUnit);
+    if (itemDrag.from.type === "equip" && itemDrag.from.slot === slot) return true;
+    return false;
+  }
+
+  function autoUse(from) {
+    var entry, def, sheet;
+    if (from.type === "bag") {
+      entry = bagEntryAt(from.index);
+      if (!entry || entry.kind !== "gear") return false;
+      return Roak.equipFromBag(state, from.index, state.selectedUnit);
+    }
+    if (from.type === "equip") return Roak.unequipToBag(state, state.selectedUnit, from.slot);
+    sheet = Roak.unitSheet(state, state.selectedUnit);
+    def = sheet;
+    return !!def;
+  }
+
+  function slotFromEvent(event) {
+    var bag = event.target.closest("[data-bag]");
+    var eq = event.target.closest("[data-equip-slot]");
+    if (bag) return { type: "bag", index: Number(bag.getAttribute("data-bag")) };
+    if (eq) return { type: "equip", slot: eq.getAttribute("data-equip-slot") };
+    return null;
+  }
+
+  function entryFromSlot(slot) {
+    var sheet;
+    if (!slot) return null;
+    if (slot.type === "bag") return bagEntryAt(slot.index);
+    sheet = Roak.unitSheet(state, state.selectedUnit);
+    if (!sheet) return null;
+    if (slot.slot === "armor" && sheet.armor) return { kind: "gear", uid: sheet.armor.uid, id: sheet.armor.id };
+    if (slot.slot === "weapon" && sheet.weapon) return { kind: "gear", uid: sheet.weapon.uid, id: sheet.weapon.id };
+    return null;
+  }
+
+  function onItemPointerDown(event) {
+    var slot, entry;
+    if (!companyScreen() || event.button !== 0) return;
+    slot = slotFromEvent(event);
+    if (!slot) return;
+    entry = entryFromSlot(slot);
+    if (itemDrag.active && itemDrag.from) {
+      event.preventDefault();
+      if (slot.type === "bag") dropOnBag(slot.index);
+      else dropOnEquip(slot.slot);
+      clearDrag();
+      mark();
+      return;
+    }
+    if (!entry) return;
+    itemDrag.active = true;
+    itemDrag.moved = false;
+    itemDrag.from = slot;
+    itemDrag.entry = entry;
+    itemDrag.x = event.clientX;
+    itemDrag.y = event.clientY;
+    hideTip();
+  }
+
+  function onItemPointerMove(event) {
+    var slot, entry;
+    if (itemDrag.active && itemDrag.from) {
+      if (Math.abs(event.clientX - itemDrag.x) + Math.abs(event.clientY - itemDrag.y) > 4) itemDrag.moved = true;
+      if (itemDrag.moved) {
+        document.body.classList.add("dragging-item");
+        setGhost(itemDrag.entry, event.clientX, event.clientY);
+      }
+      return;
+    }
+    if (!companyScreen()) {
+      hideTip();
+      return;
+    }
+    slot = slotFromEvent(event);
+    entry = entryFromSlot(slot);
+    if (entry) showTip(entry, event.clientX, event.clientY, entry.kind === "gear");
+    else hideTip();
+  }
+
+  function slotFromPoint(x, y) {
+    var el = document.elementFromPoint(x, y);
+    if (!el) return null;
+    return slotFromEvent({ target: el });
+  }
+
+  function onItemPointerUp(event) {
+    var slot;
+    if (!itemDrag.active || !itemDrag.from) return;
+    slot = slotFromEvent(event) || slotFromPoint(event.clientX, event.clientY);
+    if (itemDrag.moved) {
+      if (slot && slot.type === "bag") dropOnBag(slot.index);
+      else if (slot && slot.type === "equip") dropOnEquip(slot.slot);
+      clearDrag();
+      mark();
+      return;
+    }
+    setGhost(itemDrag.entry, event.clientX, event.clientY);
+    document.body.classList.add("dragging-item");
+  }
+
+  function onItemRightClick(event) {
+    var slot;
+    if (!companyScreen()) return;
+    slot = slotFromEvent(event);
+    if (!slot) return;
+    event.preventDefault();
+    clearDrag();
+    if (autoUse(slot)) mark();
+  }
+
   storyNext.addEventListener("click", function () {
     if (Roak.advanceStory(state)) mark();
   });
   panel.addEventListener("click", onPanelClick);
+  if (companyUi) companyUi.addEventListener("click", onPanelClick);
   canvas.addEventListener("click", onCanvasClick);
   canvas.addEventListener("mousemove", onCanvasMove);
+  panel.addEventListener("pointerdown", onItemPointerDown);
+  if (companyUi) companyUi.addEventListener("pointerdown", onItemPointerDown);
+  window.addEventListener("pointermove", onItemPointerMove);
+  window.addEventListener("pointerup", onItemPointerUp);
+  panel.addEventListener("contextmenu", onItemRightClick);
+  if (companyUi) companyUi.addEventListener("contextmenu", onItemRightClick);
+  window.addEventListener("keydown", function (event) {
+    if (state.story || state.screen === "title") return;
+    if (event.key === "c" || event.key === "C" || event.key === "b" || event.key === "B") {
+      state.screen = "character";
+      mark();
+    } else if (event.key === "Escape") {
+      clearDrag();
+      hideTip();
+    }
+  });
   window.addEventListener("resize", function () { fit(); });
   Roak.initVfx();
   fit();

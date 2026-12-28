@@ -3,6 +3,9 @@
   var images = {};
   var keyed = {};
   var footPad = {};
+  var bodyBox = {};
+  var meshCache = {};
+  var meshStamp = 1;
   var ready = false;
 
   var files = {
@@ -100,7 +103,27 @@
     gCrimsonscale: "art/gear/crimsonscale.jpg?v=29",
     gWardenplate: "art/gear/wardenplate.jpg?v=29",
     gCinderapron: "art/gear/cinderapron.jpg?v=29",
-    gKingsrobe: "art/gear/kingsrobe.jpg?v=29"
+    gKingsrobe: "art/gear/kingsrobe.jpg?v=29",
+    iSalves: "art/items/salve.jpg?v=62",
+    iBandages: "art/items/bandage.jpg?v=62",
+    iSigil: "art/items/sigil.jpg?v=62",
+    iOath: "art/items/oath.jpg?v=62",
+    iEmber: "art/items/ember.jpg?v=62",
+    iReevestaff: "art/items/reevestaff.jpg?v=62",
+    iSoulglass: "art/items/soulglass.jpg?v=62",
+    iGrovetoken: "art/items/grovetoken.jpg?v=62",
+    iThroatscale: "art/items/throatscale.jpg?v=62",
+    iHeartscale: "art/items/heartscale.jpg?v=62",
+    iCirclet: "art/items/circlet.jpg?v=62",
+    iLetter: "art/items/letter.jpg?v=62",
+    iShortblade: "art/items/shortblade.jpg?v=62",
+    iSigilring: "art/items/sigilring.jpg?v=62",
+    iRunlanletter: "art/items/runlanletter.jpg?v=62",
+    iVorthakscale: "art/items/vorthakscale.jpg?v=62",
+    iMothersiron: "art/items/mothersiron.jpg?v=62",
+    iRagorpendant: "art/items/ragorpendant.jpg?v=62",
+    iObsidian: "art/items/obsidian.jpg?v=62",
+    iBrokenchain: "art/items/brokenchain.jpg?v=62"
   };
 
   function reduced() {
@@ -187,6 +210,369 @@
     return 0;
   }
 
+  function measureBody(canvas) {
+    var ctx, data, w, h, x, y, i, a;
+    var minX, minY, maxX, maxY, pad;
+    var colMass, bandMass, rowMass;
+    var coreX0, coreX1, corePeak, coreCut;
+    var headX, headY, headN, chestX, chestY, chestN;
+    var hipX, hipY, hipN, footX, footY, footN;
+    var leftFootX, rightFootX, leftFootN, rightFootN;
+    var leftMost, rightMost, leftMostY, rightMostY;
+    var topY, botY, bw, bh, plant;
+    var slice, sx, sy, sn, spine;
+    var bandY0, bandY1, chestY0, chestY1, hipY0, hipY1;
+    var lx, rx, ly, ry, ln, rn;
+    if (!canvas || !canvas.getContext) return null;
+    w = canvas.width;
+    h = canvas.height;
+    ctx = canvas.getContext("2d");
+    data = ctx.getImageData(0, 0, w, h).data;
+    minX = w;
+    minY = h;
+    maxX = 0;
+    maxY = 0;
+    colMass = [];
+    rowMass = [];
+    for (x = 0; x < w; x++) colMass[x] = 0;
+    for (y = 0; y < h; y++) rowMass[y] = 0;
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        i = (y * w + x) * 4;
+        a = data[i + 3];
+        if (a > 24) {
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+          colMass[x] += 1;
+          rowMass[y] += 1;
+        }
+      }
+    }
+    if (maxX < minX || maxY < minY) {
+      return {
+        x0: 0, y0: 0, x1: w - 1, y1: h - 1, w: w, h: h,
+        plant: 1, coreX0: 0.28, coreX1: 0.72, coreCx: 0.5,
+        headX: 0.5, headY: 0.1, chestX: 0.5, chestY: 0.34,
+        hipX: 0.5, hipY: 0.58, footX: 0.5, footY: 0.96,
+        leftFootX: 0.38, rightFootX: 0.62,
+        leftMost: 0.08, rightMost: 0.92, leftMostY: 0.42, rightMostY: 0.42,
+        weaponSide: 1, spine: null, cloak: false,
+        handLX: 0.28, handLY: 0.5, handRX: 0.72, handRY: 0.5,
+        elbowLX: 0.32, elbowLY: 0.4, elbowRX: 0.68, elbowRY: 0.4,
+        weaponTipL: 0.08, weaponTipR: 0.92
+      };
+    }
+    pad = 2;
+    minX = Math.max(0, minX - pad);
+    minY = Math.max(0, minY - pad);
+    maxX = Math.min(w - 1, maxX + pad);
+    maxY = Math.min(h - 1, maxY + pad);
+    bw = Math.max(1, maxX - minX);
+    bh = Math.max(1, maxY - minY);
+    plant = (maxY + 0.5) / h;
+    bandY0 = minY + Math.round(bh * 0.22);
+    bandY1 = minY + Math.round(bh * 0.46);
+    chestY0 = minY + Math.round(bh * 0.26);
+    chestY1 = minY + Math.round(bh * 0.48);
+    hipY0 = minY + Math.round(bh * 0.5);
+    hipY1 = minY + Math.round(bh * 0.66);
+    bandMass = [];
+    corePeak = 1;
+    for (x = minX; x <= maxX; x++) {
+      bandMass[x] = 0;
+      for (y = bandY0; y <= bandY1; y++) {
+        i = (y * w + x) * 4;
+        if (data[i + 3] > 24) bandMass[x] += 1;
+      }
+      if (bandMass[x] > corePeak) corePeak = bandMass[x];
+    }
+    coreCut = Math.max(3, corePeak * 0.34);
+    coreX0 = maxX;
+    coreX1 = minX;
+    for (x = minX; x <= maxX; x++) {
+      if (bandMass[x] >= coreCut) {
+        if (x < coreX0) coreX0 = x;
+        if (x > coreX1) coreX1 = x;
+      }
+    }
+    if (coreX1 < coreX0) {
+      coreX0 = minX + Math.round(bw * 0.28);
+      coreX1 = minX + Math.round(bw * 0.72);
+    }
+    headX = 0;
+    headY = 0;
+    headN = 0;
+    chestX = 0;
+    chestY = 0;
+    chestN = 0;
+    hipX = 0;
+    hipY = 0;
+    hipN = 0;
+    footX = 0;
+    footY = 0;
+    footN = 0;
+    leftFootX = 0;
+    rightFootX = 0;
+    leftFootN = 0;
+    rightFootN = 0;
+    leftMost = maxX;
+    rightMost = minX;
+    leftMostY = minY + bh * 0.42;
+    rightMostY = minY + bh * 0.42;
+    topY = minY + Math.round(bh * 0.2);
+    botY = minY + Math.round(bh * 0.86);
+    for (y = minY; y <= maxY; y++) {
+      for (x = minX; x <= maxX; x++) {
+        i = (y * w + x) * 4;
+        if (data[i + 3] <= 24) continue;
+        if (y <= topY && x >= coreX0 - bw * 0.08 && x <= coreX1 + bw * 0.08) {
+          headX += x;
+          headY += y;
+          headN += 1;
+        }
+        if (y >= chestY0 && y <= chestY1 && x >= coreX0 && x <= coreX1) {
+          chestX += x;
+          chestY += y;
+          chestN += 1;
+        }
+        if (y >= hipY0 && y <= hipY1 && x >= coreX0 && x <= coreX1) {
+          hipX += x;
+          hipY += y;
+          hipN += 1;
+        }
+        if (y >= botY) {
+          footX += x;
+          footY += y;
+          footN += 1;
+          if (x < (coreX0 + coreX1) * 0.5) {
+            leftFootX += x;
+            leftFootN += 1;
+          } else {
+            rightFootX += x;
+            rightFootN += 1;
+          }
+        }
+        if (y >= chestY0 && y <= hipY1) {
+          if (x < leftMost) {
+            leftMost = x;
+            leftMostY = y;
+          }
+          if (x > rightMost) {
+            rightMost = x;
+            rightMostY = y;
+          }
+        }
+      }
+    }
+    spine = [];
+    for (slice = 0; slice <= 8; slice++) {
+      sx = minX + (bw * slice) / 8;
+      sy = 0;
+      sn = 0;
+      lx = Math.max(minX, Math.round(sx - bw * 0.04));
+      rx = Math.min(maxX, Math.round(sx + bw * 0.04));
+      for (x = lx; x <= rx; x++) {
+        for (y = minY; y <= maxY; y++) {
+          i = (y * w + x) * 4;
+          if (data[i + 3] > 24) {
+            sy += y;
+            sn += 1;
+          }
+        }
+      }
+      spine.push({
+        x: (sx - minX) / bw,
+        y: sn ? ((sy / sn) - minY) / bh : 0.5
+      });
+    }
+    lx = 0;
+    ly = 0;
+    ln = 0;
+    rx = 0;
+    ry = 0;
+    rn = 0;
+    for (y = minY; y <= minY + Math.round(bh * 0.42); y++) {
+      for (x = minX; x <= minX + Math.round(bw * 0.28); x++) {
+        i = (y * w + x) * 4;
+        if (data[i + 3] > 24) {
+          lx += x;
+          ly += y;
+          ln += 1;
+        }
+      }
+      for (x = maxX - Math.round(bw * 0.28); x <= maxX; x++) {
+        i = (y * w + x) * 4;
+        if (data[i + 3] > 24) {
+          rx += x;
+          ry += y;
+          rn += 1;
+        }
+      }
+    }
+    return finishBodyBox(data, w, {
+      x0: minX,
+      y0: minY,
+      x1: maxX,
+      y1: maxY,
+      w: bw,
+      h: bh,
+      plant: plant,
+      coreX0: (coreX0 - minX) / bw,
+      coreX1: (coreX1 - minX) / bw,
+      coreCx: (((coreX0 + coreX1) * 0.5) - minX) / bw,
+      headX: headN ? ((headX / headN) - minX) / bw : (((coreX0 + coreX1) * 0.5) - minX) / bw,
+      headY: headN ? ((headY / headN) - minY) / bh : 0.1,
+      chestX: chestN ? ((chestX / chestN) - minX) / bw : (((coreX0 + coreX1) * 0.5) - minX) / bw,
+      chestY: chestN ? ((chestY / chestN) - minY) / bh : 0.36,
+      hipX: hipN ? ((hipX / hipN) - minX) / bw : (((coreX0 + coreX1) * 0.5) - minX) / bw,
+      hipY: hipN ? ((hipY / hipN) - minY) / bh : 0.58,
+      footX: footN ? ((footX / footN) - minX) / bw : 0.5,
+      footY: footN ? ((footY / footN) - minY) / bh : 0.96,
+      leftFootX: leftFootN ? ((leftFootX / leftFootN) - minX) / bw : 0.38,
+      rightFootX: rightFootN ? ((rightFootX / rightFootN) - minX) / bw : 0.62,
+      leftMost: (leftMost - minX) / bw,
+      rightMost: (rightMost - minX) / bw,
+      leftMostY: (leftMostY - minY) / bh,
+      rightMostY: (rightMostY - minY) / bh,
+      leftTipX: ln ? ((lx / ln) - minX) / bw : 0.12,
+      leftTipY: ln ? ((ly / ln) - minY) / bh : 0.22,
+      rightTipX: rn ? ((rx / rn) - minX) / bw : 0.88,
+      rightTipY: rn ? ((ry / rn) - minY) / bh : 0.22,
+      weaponSide: (rightMost - coreX1) >= (coreX0 - leftMost) ? 1 : -1,
+      spine: spine
+    }, coreX0, coreX1, corePeak);
+  }
+
+  function opaqueAt(data, w, x, y) {
+    return data[(y * w + x) * 4 + 3] > 24;
+  }
+
+  function runThickness(data, w, x, y, dir, maxX) {
+    var n = 0;
+    var i;
+    for (i = 0; i < 8; i++) {
+      if (x + dir * i < 0 || x + dir * i > maxX) break;
+      if (opaqueAt(data, w, x + dir * i, y)) n += 1;
+    }
+    return n;
+  }
+
+  function findHandJoint(data, w, minX, maxX, y0, y1, coreEdge, side) {
+    var y, x, i, thick, tipX, tipY, handX, handY, elbowX, elbowY, foundHand;
+    var dir = side < 0 ? -1 : 1;
+    tipX = coreEdge;
+    tipY = (y0 + y1) * 0.5;
+    handX = coreEdge + dir * 4;
+    handY = tipY;
+    elbowX = coreEdge + dir * 2;
+    elbowY = y0 + (y1 - y0) * 0.28;
+    foundHand = 0;
+    for (y = y0; y <= y1; y++) {
+      x = coreEdge;
+      if (!opaqueAt(data, w, x, y)) {
+        for (i = 1; i <= 12; i++) {
+          if (coreEdge - dir * i >= minX && coreEdge - dir * i <= maxX && opaqueAt(data, w, coreEdge - dir * i, y)) {
+            x = coreEdge - dir * i;
+            break;
+          }
+        }
+      }
+      while (x >= minX && x <= maxX && opaqueAt(data, w, x, y)) {
+        thick = runThickness(data, w, x, y, dir, maxX);
+        if (side < 0 ? x < tipX : x > tipX) {
+          tipX = x;
+          tipY = y;
+        }
+        if (thick >= 4) {
+          if (!foundHand || (side < 0 ? x < handX : x > handX)) {
+            handX = x;
+            handY = y;
+            foundHand = 1;
+          }
+        }
+        x += dir;
+      }
+    }
+    if (!foundHand) {
+      handX = coreEdge + dir * Math.max(6, Math.round((maxX - minX) * 0.06));
+      handY = y0 + (y1 - y0) * 0.55;
+    }
+    elbowX = (coreEdge + handX) * 0.5;
+    elbowY = (y0 + handY) * 0.5;
+    return { handX: handX, handY: handY, elbowX: elbowX, elbowY: elbowY, tipX: tipX, tipY: tipY };
+  }
+
+  function finishBodyBox(data, w, box, coreX0, coreX1, corePeak) {
+    var minX = box.x0;
+    var maxX = box.x1;
+    var minY = box.y0;
+    var bh = box.h;
+    var bw = box.w;
+    var y0 = minY + Math.round(bh * 0.36);
+    var y1 = minY + Math.round(bh * 0.6);
+    var left = findHandJoint(data, w, minX, maxX, y0, y1, coreX0, -1);
+    var right = findHandJoint(data, w, minX, maxX, y0, y1, coreX1, 1);
+    var hemY = minY + Math.round(bh * 0.78);
+    var hemW = 0;
+    var x, y, i;
+    var coreW = Math.max(1, coreX1 - coreX0);
+    for (y = hemY; y <= box.y1; y++) {
+      for (x = minX; x <= maxX; x++) {
+        i = (y * w + x) * 4;
+        if (data[i + 3] > 24) hemW += 1;
+      }
+    }
+    box.cloak = hemW / Math.max(1, box.y1 - hemY + 1) > coreW * 1.28;
+    if (box.cloak) {
+      if (left.handX < coreX0 - coreW * 0.22) {
+        left.handX = coreX0 - Math.round(coreW * 0.08);
+        left.handY = minY + Math.round(bh * 0.5);
+        left.elbowX = coreX0 - Math.round(coreW * 0.03);
+      }
+      if (right.handX > coreX1 + coreW * 0.22) {
+        right.handX = coreX1 + Math.round(coreW * 0.08);
+        right.handY = minY + Math.round(bh * 0.5);
+        right.elbowX = coreX1 + Math.round(coreW * 0.03);
+      }
+    }
+    box.handLX = (left.handX - minX) / bw;
+    box.handLY = (left.handY - minY) / bh;
+    box.handRX = (right.handX - minX) / bw;
+    box.handRY = (right.handY - minY) / bh;
+    box.elbowLX = (left.elbowX - minX) / bw;
+    box.elbowLY = (left.elbowY - minY) / bh;
+    box.elbowRX = (right.elbowX - minX) / bw;
+    box.elbowRY = (right.elbowY - minY) / bh;
+    box.weaponTipL = (left.tipX - minX) / bw;
+    box.weaponTipR = (right.tipX - minX) / bw;
+    if (Math.abs(box.weaponTipR - box.handRX) > Math.abs(box.weaponTipL - box.handLX) + 0.04) box.weaponSide = 1;
+    else if (Math.abs(box.weaponTipL - box.handLX) > Math.abs(box.weaponTipR - box.handRX) + 0.04) box.weaponSide = -1;
+    return box;
+  }
+
+  var overlayBoxes = {};
+
+  function figureBox(img, key) {
+    if (key && bodyBox[key] && keyed[key] === img) return bodyBox[key];
+    return measureBody(img);
+  }
+
+  function overlayBox(figure, id, load) {
+    var key = id + ":" + ((load && load.weaponId) || "") + ":" + ((load && load.armorId) || "") + ":" + figure.width + "x" + figure.height;
+    if (!overlayBoxes[key]) overlayBoxes[key] = measureBody(figure);
+    return overlayBoxes[key];
+  }
+
+  function meshKeyId(img) {
+    if (!img._meshId) {
+      img._meshId = meshStamp;
+      meshStamp += 1;
+    }
+    return img._meshId;
+  }
+
   function shrinkCanvas(src, maxH) {
     var scale, out, octx;
     if (!src || src.height <= maxH) return src;
@@ -220,10 +606,13 @@
           resolve();
           return;
         }
-        if (key && (key.charAt(0) === "c" || key.charAt(0) === "u" || key.charAt(0) === "g" || key.charAt(0) === "b") && images[key]) {
+        if (key && (key.charAt(0) === "c" || key.charAt(0) === "u" || key.charAt(0) === "g" || key.charAt(0) === "b" || key.charAt(0) === "i") && images[key]) {
           keyed[key] = keyGreen(images[key]);
-          if (key.charAt(0) === "g" || key.charAt(0) === "b") keyed[key] = trimCanvas(keyed[key]);
-          if (key.charAt(0) !== "g" && key.charAt(0) !== "b") footPad[key] = measureFeet(keyed[key]);
+          if (key.charAt(0) === "g" || key.charAt(0) === "b" || key.charAt(0) === "i") keyed[key] = trimCanvas(keyed[key]);
+          if (key.charAt(0) !== "g" && key.charAt(0) !== "b" && key.charAt(0) !== "i") {
+            footPad[key] = measureFeet(keyed[key]);
+            bodyBox[key] = measureBody(keyed[key]);
+          }
         }
         window.setTimeout(function () { step(i + 1); }, 0);
       }
@@ -237,12 +626,14 @@
     var cutKeys = [];
     for (key in files) {
       jobs.push(loadOne(key, files[key]));
-      if (key.charAt(0) === "c" || key.charAt(0) === "u" || key.charAt(0) === "g" || key.charAt(0) === "b") cutKeys.push(key);
+      if (key.charAt(0) === "c" || key.charAt(0) === "u" || key.charAt(0) === "g" || key.charAt(0) === "b" || key.charAt(0) === "i") cutKeys.push(key);
     }
     return Promise.all(jobs).then(function () {
       return keyNext(cutKeys, 0);
     }).then(function () {
       makeBeastThumbs();
+      makeItemIcons();
+      warmMeshes();
       ready = true;
     });
   };
@@ -565,51 +956,11 @@
     if (unit && unit.stagePose) return unit.stagePose;
     var seed = hashSeed((unit && (unit.id || unit.name)) || id) + ((unit && unit.row) || 0) * 0.4;
     var profile = idleProfile(unit, id);
-    var breath = reduced() ? 0 : idleBreath(t, profile.rate, seed);
-    var pant = profile.pant && !reduced() ? Math.sin(t * profile.rate * 2.05 + seed) : 0;
-    var face = unit && unit.team === "enemy" ? -1 : 1;
-    var x = 0;
     var y = profile.hover && !reduced() ? Math.sin(t * profile.rate * 0.62 + seed) * profile.hover : 0;
-    var scaleX = 1 - breath * profile.breath * 0.35 - pant * (profile.pant || 0) * 0.3;
-    var scaleY = 1 + breath * profile.breath + pant * (profile.pant || 0);
-    var rot = 0;
-    var lean = 0;
-    var acting = battle && unit && battle.actor === unit.id;
-    var wind;
-    var hit;
-    var dash;
     if (unit && (unit.down || unit.dead)) {
       return { x: 0, y: 0, scaleX: 1, scaleY: 0.92, rot: 0, lean: 0 };
     }
-    if (unit && unit.ready > 0) {
-      wind = Math.min(1, unit.ready / 0.56);
-      x -= face * 14 * wind;
-      lean = -face * 0.14 * wind;
-      scaleY *= 1 - 0.08 * wind;
-      scaleX *= 1 + 0.06 * wind;
-    }
-    if (acting && battle.phase === "strike") {
-      dash = unit.travelDur ? Math.min(1, (unit.travel || 0) / unit.travelDur) : 1;
-      lean = face * (0.08 + 0.14 * dash);
-      scaleX *= 1.05 + 0.06 * dash;
-      scaleY *= 0.97 - 0.04 * dash;
-      if (battle.impact && battle.impact.landed) {
-        lean = face * 0.18;
-        scaleX *= 1.08;
-        scaleY *= 0.92;
-      }
-    } else if (acting && battle.phase === "recover") {
-      lean = face * 0.05;
-    }
-    if (unit && unit.hurt > 0) {
-      hit = unit.hurt / 0.4;
-      x -= face * 20 * hit;
-      y += 4 * hit;
-      rot -= face * 0.16 * hit;
-      scaleX *= 1 + 0.1 * hit;
-      scaleY *= 1 - 0.12 * hit;
-    }
-    return { x: x, y: y, scaleX: scaleX, scaleY: scaleY, rot: rot, lean: lean };
+    return { x: 0, y: y, scaleX: 1, scaleY: 1, rot: 0, lean: 0 };
   }
 
   function cutKey(id, name) {
@@ -716,7 +1067,9 @@
     img.onload = function () {
       keyed["look:" + name] = keyGreen(img);
       footPad["look:" + name] = measureFeet(keyed["look:" + name]);
+      bodyBox["look:" + name] = measureBody(keyed["look:" + name]);
       lookState[name] = "ready";
+      warmMeshes();
     };
     img.onerror = function () {
       lookState[name] = "missing";
@@ -794,6 +1147,885 @@
     };
   }
 
+  function meshBody(key) {
+    if (key === "cAetherion") return "serpent";
+    if (key === "cVorthak") return "dragon";
+    if (key === "cHound" || key === "cStalker" || key === "cIronboar" || key === "cBellows") return "beast";
+    if (key === "cGolem") return "golem";
+    if (key === "cBriar" || key === "cThorn") return "plant";
+    if (key === "cNoctheris") return "many";
+    return "human";
+  }
+
+  function clamp01(v) {
+    if (v < 0.02) return 0.02;
+    if (v > 0.98) return 0.98;
+    return v;
+  }
+
+  function addBone(rig, id, parent, x, y) {
+    rig.bones.push({ id: id, parent: parent, x: clamp01(x), y: clamp01(y) });
+    rig.index[id] = rig.bones.length - 1;
+    return rig.index[id];
+  }
+
+  function buildRig(body, box) {
+    var rig = { body: body, bones: [], index: {}, weaponSide: box.weaponSide || 1, box: box };
+    var cx = box.coreCx;
+    var hx = box.headX;
+    var hy = box.headY;
+    var chestX = box.chestX;
+    var chestY = box.chestY;
+    var hipX = box.hipX;
+    var hipY = box.hipY;
+    var hips, chest, neck, i, spine;
+    if (body === "serpent") {
+      spine = box.spine || [];
+      addBone(rig, "spine0", -1, spine[0] ? spine[0].x : 0.08, spine[0] ? spine[0].y : 0.42);
+      for (i = 1; i <= 8; i++) {
+        addBone(rig, "spine" + i, i - 1, spine[i] ? spine[i].x : i / 8, spine[i] ? spine[i].y : 0.5);
+      }
+      return rig;
+    }
+    if (body === "beast") {
+      chest = addBone(rig, "chest", -1, chestX || 0.5, Math.max(0.42, chestY || 0.5));
+      neck = addBone(rig, "neck", chest, (box.leftTipX + (chestX || 0.5)) * 0.5, (box.leftTipY + (chestY || 0.5)) * 0.5);
+      addBone(rig, "head", neck, box.leftTipX, box.leftTipY);
+      addBone(rig, "frontL", chest, box.leftFootX, 0.78);
+      addBone(rig, "frontR", chest, Math.min(0.46, box.leftFootX + 0.12), 0.8);
+      addBone(rig, "hindL", chest, Math.max(0.58, box.rightFootX - 0.1), 0.78);
+      addBone(rig, "hindR", chest, box.rightFootX, 0.8);
+      addBone(rig, "tail", chest, box.rightTipX, Math.max(0.38, box.rightTipY));
+      return rig;
+    }
+    if (body === "dragon") {
+      chest = addBone(rig, "chest", -1, chestX || 0.48, Math.max(0.46, chestY || 0.52));
+      neck = addBone(rig, "neck", chest, (box.leftTipX + (chestX || 0.48)) * 0.5, (box.leftTipY + 0.4) * 0.5);
+      addBone(rig, "head", neck, box.leftTipX, box.leftTipY);
+      addBone(rig, "wingL", chest, 0.5, 0.18);
+      addBone(rig, "wingR", chest, 0.68, 0.22);
+      addBone(rig, "legL", chest, box.leftFootX, 0.86);
+      addBone(rig, "legR", chest, box.rightFootX, 0.86);
+      addBone(rig, "tail", chest, box.rightTipX, Math.max(0.42, box.spine && box.spine[7] ? box.spine[7].y : 0.55));
+      return rig;
+    }
+    if (body === "golem") {
+      hips = addBone(rig, "hips", -1, hipX, hipY);
+      chest = addBone(rig, "chest", hips, chestX, chestY);
+      addBone(rig, "head", chest, hx, Math.min(hy, 0.12));
+      addBone(rig, "armL", chest, box.handLX || box.leftMost, box.handLY || box.leftMostY);
+      addBone(rig, "armR", chest, box.handRX || box.rightMost, box.handRY || box.rightMostY);
+      addBone(rig, "legL", hips, box.leftFootX, 0.9);
+      addBone(rig, "legR", hips, box.rightFootX, 0.9);
+      return rig;
+    }
+    if (body === "plant") {
+      hips = addBone(rig, "hips", -1, hipX, Math.max(hipY, 0.62));
+      chest = addBone(rig, "chest", hips, chestX, chestY);
+      neck = addBone(rig, "neck", chest, hx, hy + 0.08);
+      addBone(rig, "head", neck, hx, hy);
+      addBone(rig, "armL", chest, box.handLX || box.leftMost, box.handLY || box.leftMostY);
+      addBone(rig, "armR", chest, box.handRX || box.rightMost, box.handRY || box.rightMostY);
+      addBone(rig, "feet", hips, box.footX, 0.96);
+      return rig;
+    }
+    if (body === "many") {
+      hips = addBone(rig, "hips", -1, cx, 0.62);
+      chest = addBone(rig, "chest", hips, cx, 0.4);
+      addBone(rig, "head", chest, hx, hy);
+      addBone(rig, "armUL", chest, box.handLX || box.leftMost, 0.3);
+      addBone(rig, "armML", chest, box.handLX || box.leftMost, 0.42);
+      addBone(rig, "armLL", chest, box.handLX || box.leftMost, 0.54);
+      addBone(rig, "armUR", chest, box.handRX || box.rightMost, 0.3);
+      addBone(rig, "armMR", chest, box.handRX || box.rightMost, 0.42);
+      addBone(rig, "armLR", chest, box.handRX || box.rightMost, 0.54);
+      addBone(rig, "hem", hips, box.footX, 0.94);
+      return rig;
+    }
+    hips = addBone(rig, "hips", -1, hipX, hipY);
+    chest = addBone(rig, "chest", hips, chestX, chestY);
+    neck = addBone(rig, "neck", chest, (hx + chestX) * 0.5, (hy + chestY) * 0.5);
+    addBone(rig, "head", neck, hx, hy);
+    addBone(rig, "upperArmL", chest, box.coreX0 + 0.02, chestY - 0.02);
+    addBone(rig, "forearmL", rig.index.upperArmL, box.handLX || box.elbowLX || box.leftMost, box.handLY || box.leftMostY);
+    addBone(rig, "upperArmR", chest, box.coreX1 - 0.02, chestY - 0.02);
+    addBone(rig, "forearmR", rig.index.upperArmR, box.handRX || box.elbowRX || box.rightMost, box.handRY || box.rightMostY);
+    addBone(rig, "thighL", hips, box.leftFootX, hipY + 0.14);
+    addBone(rig, "shinL", rig.index.thighL, box.leftFootX, 0.93);
+    addBone(rig, "thighR", hips, box.rightFootX, hipY + 0.14);
+    addBone(rig, "shinR", rig.index.thighR, box.rightFootX, 0.93);
+    addBone(rig, "hem", hips, box.footX, 0.94);
+    return rig;
+  }
+
+  function distSeg(px, py, x0, y0, x1, y1) {
+    var dx = x1 - x0;
+    var dy = y1 - y0;
+    var len2 = dx * dx + dy * dy;
+    var t, qx, qy;
+    if (len2 < 0.0000001) {
+      dx = px - x0;
+      dy = py - y0;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+    t = ((px - x0) * dx + (py - y0) * dy) / len2;
+    if (t < 0) t = 0;
+    if (t > 1) t = 1;
+    qx = x0 + dx * t;
+    qy = y0 + dy * t;
+    dx = px - qx;
+    dy = py - qy;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function skinWeights(rig, u, v) {
+    var i, bone, parent, d, w, best, n, j, tmp, sum;
+    var list = [];
+    var box = rig.box || {};
+    var coreL = box.coreX0 != null ? box.coreX0 : 0.3;
+    var coreR = box.coreX1 != null ? box.coreX1 : 0.7;
+    var handL = box.handLX != null ? box.handLX : 0.28;
+    var handR = box.handRX != null ? box.handRX : 0.72;
+    var cloak = !!box.cloak;
+    var armBone, cloakVert, weaponL, weaponR, nearHandL, nearHandR;
+    for (i = 0; i < rig.bones.length; i++) {
+      bone = rig.bones[i];
+      parent = bone.parent >= 0 ? rig.bones[bone.parent] : bone;
+      d = distSeg(u, v, parent.x, parent.y, bone.x, bone.y);
+      w = 1 / (d * d + 0.01);
+      armBone = bone.id.indexOf("Arm") >= 0 || bone.id.indexOf("arm") >= 0 || bone.id.indexOf("forearm") >= 0;
+      cloakVert = cloak && v > 0.26 && v < 0.96 && (u < coreL - 0.02 || u > coreR + 0.02);
+      weaponL = u < handL - 0.03 && v > 0.18 && v < 0.78;
+      weaponR = u > handR + 0.03 && v > 0.18 && v < 0.78;
+      nearHandL = Math.abs(u - handL) < 0.1 && Math.abs(v - (box.handLY || 0.5)) < 0.14;
+      nearHandR = Math.abs(u - handR) < 0.1 && Math.abs(v - (box.handRY || 0.5)) < 0.14;
+      if (rig.body === "human" || rig.body === "plant" || rig.body === "golem") {
+        if (armBone && u > coreL && u < coreR && v > 0.24 && v < 0.58) w *= 0.12;
+        if ((bone.id === "head" || bone.id === "neck") && v > 0.28) w *= 0.12;
+        if ((bone.id.indexOf("thigh") >= 0 || bone.id.indexOf("shin") >= 0 || bone.id.indexOf("leg") >= 0 || bone.id === "feet") && v < 0.5) w *= 0.2;
+        if (cloakVert && armBone && !nearHandL && !nearHandR && !weaponL && !weaponR) w *= 0.08;
+        if (cloakVert && (bone.id === "chest" || bone.id === "hips" || bone.id === "hem")) w *= 2.1;
+        if (weaponL && (bone.id === "forearmL" || bone.id === "upperArmL" || bone.id === "armL")) w *= 2.6;
+        if (weaponR && (bone.id === "forearmR" || bone.id === "upperArmR" || bone.id === "armR")) w *= 2.6;
+        if (weaponL && bone.id !== "forearmL" && bone.id !== "upperArmL" && bone.id !== "armL") w *= 0.22;
+        if (weaponR && bone.id !== "forearmR" && bone.id !== "upperArmR" && bone.id !== "armR") w *= 0.22;
+        if ((nearHandL && (bone.id === "forearmL" || bone.id === "upperArmL")) || (nearHandR && (bone.id === "forearmR" || bone.id === "upperArmR"))) w *= 1.8;
+      }
+      if (bone.id === "head" && v < 0.18) w *= 2.4;
+      if ((bone.id.indexOf("shin") >= 0 || bone.id.indexOf("leg") >= 0 || bone.id === "feet") && v > 0.86) w *= 2.2;
+      if (bone.id === "hem" && v > 0.72) w *= 2.8;
+      if (cloak && v > 0.78 && (bone.id.indexOf("thigh") >= 0 || bone.id.indexOf("shin") >= 0)) w *= 0.35;
+      list.push({ i: i, w: w });
+    }
+    best = [];
+    for (n = 0; n < 3; n++) {
+      tmp = 0;
+      for (j = 1; j < list.length; j++) if (list[j].w > list[tmp].w) tmp = j;
+      if (list[tmp].w <= 0) break;
+      best.push({ i: list[tmp].i, w: list[tmp].w });
+      list[tmp].w = 0;
+    }
+    sum = 0;
+    for (i = 0; i < best.length; i++) sum += best[i].w;
+    if (sum <= 0) return [{ i: 0, w: 1 }];
+    for (i = 0; i < best.length; i++) best[i].w /= sum;
+    return best;
+  }
+
+  function meshGrid(height) {
+    if (height >= 250) return { cols: 20, rows: 30 };
+    if (height >= 180) return { cols: 14, rows: 22 };
+    return { cols: 9, rows: 14 };
+  }
+
+  function cellSolid(data, iw, ih, x0, y0, x1, y1) {
+    var x, y, i, stepX, stepY;
+    x0 = Math.max(0, Math.floor(x0));
+    y0 = Math.max(0, Math.floor(y0));
+    x1 = Math.min(iw - 1, Math.ceil(x1));
+    y1 = Math.min(ih - 1, Math.ceil(y1));
+    stepX = Math.max(1, Math.round((x1 - x0) / 3));
+    stepY = Math.max(1, Math.round((y1 - y0) / 3));
+    for (y = y0; y <= y1; y += stepY) {
+      for (x = x0; x <= x1; x += stepX) {
+        i = (y * iw + x) * 4;
+        if (data[i + 3] > 18) return 1;
+      }
+    }
+    return 0;
+  }
+
+  function buildMesh(img, box, body, cols, rows, live) {
+    var key = meshKeyId(img) + ":" + body + ":" + cols + "x" + rows + ":" + box.x0 + ":" + box.y0 + ":" + box.w + ":" + box.h;
+    var rig, pts, r, c, u, v, mesh, data, solid;
+    if (!live && meshCache[key]) return meshCache[key];
+    rig = buildRig(body, box);
+    pts = [];
+    solid = [];
+    data = img.getContext ? img.getContext("2d").getImageData(0, 0, img.width, img.height).data : null;
+    for (r = 0; r <= rows; r++) {
+      pts[r] = [];
+      for (c = 0; c <= cols; c++) {
+        u = c / cols;
+        v = r / rows;
+        pts[r][c] = {
+          u: u,
+          v: v,
+          sx: box.x0 + u * box.w,
+          sy: box.y0 + v * box.h,
+          weights: skinWeights(rig, u, v)
+        };
+      }
+    }
+    for (r = 0; r < rows; r++) {
+      solid[r] = [];
+      for (c = 0; c < cols; c++) {
+        solid[r][c] = !data || cellSolid(data, img.width, img.height, pts[r][c].sx, pts[r][c].sy, pts[r][c + 1].sx, pts[r + 1][c].sy);
+      }
+    }
+    mesh = { rig: rig, pts: pts, cols: cols, rows: rows, box: box, solid: solid };
+    if (!live) meshCache[key] = mesh;
+    return mesh;
+  }
+
+  function warmMeshes() {
+    var key, img, box, body, battle, large;
+    battle = meshGrid(126);
+    large = meshGrid(292);
+    for (key in bodyBox) {
+      img = keyed[key];
+      box = bodyBox[key];
+      if (!img || !box) continue;
+      body = meshBody(key);
+      buildMesh(img, box, body, battle.cols, battle.rows, false);
+      buildMesh(img, box, body, large.cols, large.rows, false);
+    }
+  }
+
+  function figureMotion(unit, id, t, battle, body, box) {
+    var seed, profile, breath, shift, nod, look, armL, armR, leg, head, pant, flap, wave;
+    var face, wind, strike, recover, hurt, acting, dash, still;
+    still = reduced() || (unit && (unit.down || unit.dead));
+    seed = hashSeed((unit && (unit.id || unit.name)) || id) + ((unit && unit.row) || 0) * 0.4;
+    profile = idleProfile(unit, id);
+    face = unit && unit.team === "enemy" ? -1 : 1;
+    acting = battle && unit && battle.actor === unit.id;
+    wind = unit && unit.ready > 0 ? Math.min(1, unit.ready / 0.56) : 0;
+    strike = 0;
+    recover = 0;
+    hurt = unit && unit.hurt > 0 ? Math.min(1, unit.hurt / 0.4) : 0;
+    if (acting && battle.phase === "strike") {
+      dash = unit.travelDur ? Math.min(1, (unit.travel || 0) / unit.travelDur) : 1;
+      strike = 0.55 + 0.45 * dash;
+      if (battle.impact && battle.impact.landed) strike = 1;
+    } else if (acting && battle.phase === "recover") {
+      recover = 1;
+    }
+    if (still) {
+      return {
+        body: body, still: 1, face: face, amp: 1, weaponSide: box.weaponSide || 1,
+        breath: 0, shift: 0, nod: 0, look: 0, armL: 0, armR: 0, leg: 0, head: 0,
+        pant: 0, flap: 0, wave: 0, wind: 0, strike: 0, recover: 0, hurt: 0
+      };
+    }
+    breath = idleBreath(t, profile.rate, seed);
+    shift = Math.sin(t * 0.42 + seed);
+    nod = Math.sin(t * profile.rate * 0.72 + seed * 1.3);
+    look = Math.sin(t * 0.55 + seed * 1.7);
+    armL = Math.sin(t * 1.08 + seed);
+    armR = Math.sin(t * 1.08 + seed + 1.15);
+    leg = Math.sin(t * 0.42 + seed + 0.4);
+    head = holdPulse(t, 5.6 + (seed % 1.4), seed, 0.16);
+    pant = profile.pant ? Math.sin(t * profile.rate * 2.05 + seed) : 0;
+    flap = holdPulse(t, 3.8, seed, 0.28);
+    wave = Math.sin(t * 1.35 + seed);
+    return {
+      body: body,
+      still: 0,
+      face: face,
+      amp: (unit && unit.boss) || id === "kael" || id === "roak" ? 0.82 : 1,
+      weaponSide: box.weaponSide || 1,
+      breath: breath,
+      shift: shift,
+      nod: nod,
+      look: look,
+      armL: armL,
+      armR: armR,
+      leg: leg,
+      head: head,
+      pant: pant,
+      flap: flap,
+      wave: wave,
+      wind: wind,
+      strike: strike,
+      recover: recover,
+      hurt: hurt
+    };
+  }
+
+  function localPose(rig, motion) {
+    var pose = [];
+    var i, id, amp, face, weaponR, quietL, quietR, wind, strike, recover, hurt;
+    var armL, armR;
+    for (i = 0; i < rig.bones.length; i++) pose[i] = { rot: 0, dx: 0, dy: 0 };
+    if (!motion || motion.still) return pose;
+    amp = motion.amp;
+    face = motion.face;
+    weaponR = motion.weaponSide >= 0;
+    quietL = weaponR ? 1 : 0.42;
+    quietR = weaponR ? 0.42 : 1;
+    wind = motion.wind;
+    strike = motion.strike;
+    recover = motion.recover;
+    hurt = motion.hurt;
+    armL = motion.armL * quietL;
+    armR = motion.armR * quietR;
+    function set(name, rot, dx, dy) {
+      var idx = rig.index[name];
+      if (idx == null) return;
+      pose[idx].rot += rot || 0;
+      pose[idx].dx += dx || 0;
+      pose[idx].dy += dy || 0;
+    }
+    if (rig.body === "serpent") {
+      for (i = 0; i < rig.bones.length; i++) {
+        pose[i].dy += motion.wave * 0.028 * Math.sin(i * 0.85 + motion.wave) * amp;
+        pose[i].dx += motion.wave * 0.012 * Math.cos(i * 0.7) * amp;
+        pose[i].rot += motion.wave * 0.05 * Math.sin(i * 0.9);
+      }
+      set("spine0", motion.nod * 0.08 * amp, motion.look * 0.02 * face * amp, motion.nod * 0.02 * amp);
+      set("spine8", motion.wave * 0.1, motion.wave * 0.03, motion.flap * 0.02);
+      set("spine0", -hurt * 0.1 * face, -hurt * 0.03 * face, hurt * 0.02);
+      set("spine2", strike * 0.06 * face, strike * 0.03 * face, 0);
+      set("spine1", -wind * 0.05 * face, -wind * 0.02 * face, 0);
+      return pose;
+    }
+    if (rig.body === "beast") {
+      set("chest", 0, motion.shift * 0.008 * amp, -motion.breath * 0.016 * amp);
+      set("neck", motion.nod * 0.05 * amp, motion.look * 0.01 * amp, motion.pant * 0.008);
+      set("head", (motion.nod * 0.08 + motion.pant * 0.03) * amp, motion.look * 0.02 * amp, motion.nod * 0.018 * amp);
+      set("tail", motion.wave * 0.16 * amp, motion.wave * 0.03 * amp, motion.wave * 0.012);
+      set("frontL", motion.leg * 0.05 * amp, 0, Math.abs(motion.leg) * 0.006);
+      set("frontR", -motion.leg * 0.04 * amp, 0, 0);
+      set("hindL", -motion.leg * 0.04 * amp, 0, 0);
+      set("hindR", motion.leg * 0.035 * amp, 0, 0);
+      set("chest", -wind * 0.06 * face, -wind * 0.02 * face, wind * 0.01);
+      set("head", -wind * 0.05 * face, -wind * 0.015 * face, 0);
+      set("chest", strike * 0.08 * face, strike * 0.03 * face, 0);
+      set("head", strike * 0.1 * face, strike * 0.025 * face, strike * 0.01);
+      set("head", -hurt * 0.12 * face, -hurt * 0.03 * face, hurt * 0.015);
+      set("chest", -hurt * 0.08 * face, -hurt * 0.02 * face, hurt * 0.02);
+      set("frontL", hurt * 0.08, 0, hurt * 0.01);
+      set("hindR", hurt * 0.06, 0, hurt * 0.008);
+      set("chest", recover * 0.02 * face, recover * 0.008 * face, 0);
+      return pose;
+    }
+    if (rig.body === "dragon") {
+      set("chest", 0, 0, -motion.breath * 0.014 * amp);
+      set("neck", motion.nod * 0.05 * amp, motion.look * 0.01, 0);
+      set("head", motion.nod * 0.08 * amp, motion.look * 0.02 * amp, motion.nod * 0.016 * amp);
+      set("wingL", -motion.flap * 0.14 * amp, 0, -motion.flap * 0.03 * amp);
+      set("wingR", -motion.flap * 0.12 * amp, 0, -motion.flap * 0.026 * amp);
+      set("tail", motion.wave * 0.12 * amp, motion.wave * 0.028 * amp, motion.wave * 0.01);
+      set("legL", motion.leg * 0.03, 0, 0);
+      set("legR", -motion.leg * 0.025, 0, 0);
+      set("chest", -wind * 0.05 * face, -wind * 0.018 * face, 0);
+      set("head", strike * 0.1 * face, strike * 0.03 * face, 0);
+      set("wingL", strike * 0.08, 0, -strike * 0.02);
+      set("head", -hurt * 0.12 * face, -hurt * 0.028 * face, hurt * 0.012);
+      set("chest", -hurt * 0.07 * face, -hurt * 0.018 * face, hurt * 0.016);
+      return pose;
+    }
+    if (rig.body === "many") {
+      set("chest", 0, motion.shift * 0.006, -motion.breath * 0.014 * amp);
+      set("head", motion.nod * 0.05 * amp, motion.look * 0.016 * amp, motion.nod * 0.012);
+      set("armUL", armL * 0.1, armL * 0.016, armL * 0.01);
+      set("armML", motion.armL * 0.08, motion.armL * 0.014, 0);
+      set("armLL", motion.wave * 0.07, motion.wave * 0.012, 0);
+      set("armUR", armR * 0.1, armR * 0.016, armR * 0.01);
+      set("armMR", motion.armR * 0.08, motion.armR * 0.014, 0);
+      set("armLR", -motion.wave * 0.07, -motion.wave * 0.012, 0);
+      set("hem", motion.wave * 0.04, motion.shift * 0.01, 0);
+      set("chest", -wind * 0.05 * face, -wind * 0.016 * face, 0);
+      set("armUR", -wind * 0.12 * face, -wind * 0.02 * face, 0);
+      set("chest", strike * 0.06 * face, strike * 0.022 * face, 0);
+      set("armUR", strike * 0.14 * face, strike * 0.03 * face, 0);
+      set("head", -hurt * 0.1 * face, -hurt * 0.02 * face, hurt * 0.012);
+      set("chest", -hurt * 0.07 * face, -hurt * 0.018 * face, hurt * 0.016);
+      return pose;
+    }
+    set("hips", 0, motion.shift * 0.012 * amp, 0);
+    set("chest", motion.shift * 0.02 * amp, motion.shift * 0.006 * amp, -motion.breath * 0.016 * amp);
+    set("neck", motion.nod * 0.03 * amp, motion.look * 0.006 * amp, motion.breath * 0.004);
+    set("head", (motion.look * 0.05 + motion.nod * 0.03) * amp, motion.look * 0.018 * amp, (motion.nod * 0.014 + motion.head * 0.008) * amp);
+    if (rig.body === "golem") {
+      set("head", motion.look * 0.03, motion.look * 0.01, motion.nod * 0.008);
+      set("armL", armL * 0.05, armL * 0.012, armL * 0.01);
+      set("armR", armR * 0.05, armR * 0.012, armR * 0.01);
+      set("legL", motion.leg * 0.015, 0, 0);
+      set("legR", -motion.leg * 0.012, 0, 0);
+    } else if (rig.body === "plant") {
+      set("chest", motion.wave * 0.05 * amp, motion.wave * 0.012 * amp, -motion.breath * 0.01);
+      set("armL", armL * 0.09, armL * 0.016, armL * 0.01);
+      set("armR", armR * 0.09, armR * 0.016, armR * 0.01);
+    } else {
+      set("upperArmL", armL * 0.1 * amp, armL * 0.012 * amp, armL * 0.01 * amp);
+      set("forearmL", armL * 0.08 * amp, armL * 0.01 * amp, armL * 0.012 * amp);
+      set("upperArmR", armR * 0.1 * amp, armR * 0.012 * amp, armR * 0.01 * amp);
+      set("forearmR", armR * 0.08 * amp, armR * 0.01 * amp, armR * 0.012 * amp);
+      set("thighL", motion.leg * 0.035 * amp, 0, 0);
+      set("shinL", -motion.leg * 0.03 * amp, 0, Math.abs(motion.leg) * 0.006);
+      set("thighR", -motion.leg * 0.03 * amp, 0, 0);
+      set("shinR", motion.leg * 0.026 * amp, 0, Math.abs(motion.leg) * 0.005);
+      set("hem", motion.shift * 0.03 * amp, motion.shift * 0.01 * amp, 0);
+    }
+    set("hips", 0, -wind * 0.018 * face, wind * 0.006);
+    set("chest", -wind * 0.07 * face, -wind * 0.012 * face, wind * 0.008);
+    if (weaponR) {
+      set("upperArmR", -wind * 0.16 * face, -wind * 0.02 * face, -wind * 0.01);
+      set("forearmR", -wind * 0.12 * face, -wind * 0.016 * face, 0);
+      set("upperArmR", strike * 0.2 * face, strike * 0.03 * face, strike * 0.012);
+      set("forearmR", strike * 0.16 * face, strike * 0.024 * face, 0);
+    } else {
+      set("upperArmL", -wind * 0.16 * face, -wind * 0.02 * face, -wind * 0.01);
+      set("forearmL", -wind * 0.12 * face, -wind * 0.016 * face, 0);
+      set("upperArmL", strike * 0.2 * face, strike * 0.03 * face, strike * 0.012);
+      set("forearmL", strike * 0.16 * face, strike * 0.024 * face, 0);
+    }
+    set("chest", strike * 0.08 * face, strike * 0.02 * face, 0);
+    set("head", -hurt * 0.12 * face, -hurt * 0.022 * face, hurt * 0.012);
+    set("chest", -hurt * 0.09 * face, -hurt * 0.018 * face, hurt * 0.016);
+    set("thighL", hurt * 0.08, 0, hurt * 0.01);
+    set("thighR", hurt * 0.07, 0, hurt * 0.01);
+    set("shinL", -hurt * 0.1, 0, hurt * 0.008);
+    set("shinR", -hurt * 0.09, 0, hurt * 0.008);
+    set("chest", recover * 0.025 * face, recover * 0.008 * face, 0);
+    return pose;
+  }
+
+  function worldBones(rig, local) {
+    var world = [];
+    var i, bone, parent, restDx, restDy, rot, c, s, lp;
+    for (i = 0; i < rig.bones.length; i++) {
+      bone = rig.bones[i];
+      lp = local[i];
+      if (bone.parent < 0) {
+        world[i] = { x: bone.x + lp.dx, y: bone.y + lp.dy, rot: lp.rot };
+      } else {
+        parent = world[bone.parent];
+        restDx = bone.x - rig.bones[bone.parent].x;
+        restDy = bone.y - rig.bones[bone.parent].y;
+        rot = parent.rot;
+        c = Math.cos(rot);
+        s = Math.sin(rot);
+        world[i] = {
+          x: parent.x + restDx * c - restDy * s + lp.dx,
+          y: parent.y + restDx * s + restDy * c + lp.dy,
+          rot: parent.rot + lp.rot
+        };
+      }
+    }
+    return world;
+  }
+
+  function skinPoint(rig, world, pt) {
+    var i, inf, bone, rest, posed, lx, ly, c, s, x, y, lock;
+    x = 0;
+    y = 0;
+    for (i = 0; i < pt.weights.length; i++) {
+      inf = pt.weights[i];
+      bone = world[inf.i];
+      rest = rig.bones[inf.i];
+      lx = pt.u - rest.x;
+      ly = pt.v - rest.y;
+      c = Math.cos(bone.rot);
+      s = Math.sin(bone.rot);
+      x += inf.w * (bone.x + lx * c - ly * s);
+      y += inf.w * (bone.y + lx * s + ly * c);
+    }
+    lock = 0;
+    if (rig.body === "serpent" || rig.body === "dragon") lock = pt.v > 0.94 ? smooth01((pt.v - 0.94) / 0.06) * 0.35 : 0;
+    else if (pt.v > 0.9) lock = smooth01((pt.v - 0.9) / 0.1);
+    if (rig.body === "plant" || rig.body === "golem") lock = Math.max(lock, pt.v > 0.86 ? smooth01((pt.v - 0.86) / 0.14) : 0);
+    if (lock > 0) {
+      x = x * (1 - lock) + pt.u * lock;
+      y = y * (1 - lock) + pt.v * lock;
+    }
+    return { u: x, v: y };
+  }
+
+  function drawTexTri(ctx, img, a, b, c) {
+    var denom, m11, m12, m21, m22, dx, dy, minx, miny, maxx, maxy, sw, sh;
+    denom = a.sx * (b.sy - c.sy) + b.sx * (c.sy - a.sy) + c.sx * (a.sy - b.sy);
+    if (Math.abs(denom) < 0.0001) return;
+    m11 = (a.dx * (b.sy - c.sy) + b.dx * (c.sy - a.sy) + c.dx * (a.sy - b.sy)) / denom;
+    m21 = (a.dx * (c.sx - b.sx) + b.dx * (a.sx - c.sx) + c.dx * (b.sx - a.sx)) / denom;
+    dx = (a.dx * (b.sx * c.sy - c.sx * b.sy) + b.dx * (c.sx * a.sy - a.sx * c.sy) + c.dx * (a.sx * b.sy - b.sx * a.sy)) / denom;
+    m12 = (a.dy * (b.sy - c.sy) + b.dy * (c.sy - a.sy) + c.dy * (a.sy - b.sy)) / denom;
+    m22 = (a.dy * (c.sx - b.sx) + b.dy * (a.sx - c.sx) + c.dy * (b.sx - a.sx)) / denom;
+    dy = (a.dy * (b.sx * c.sy - c.sx * b.sy) + b.dy * (c.sx * a.sy - a.sx * c.sy) + c.dy * (a.sx * b.sy - b.sx * a.sy)) / denom;
+    minx = Math.max(0, Math.floor(Math.min(a.sx, b.sx, c.sx)));
+    miny = Math.max(0, Math.floor(Math.min(a.sy, b.sy, c.sy)));
+    maxx = Math.min(img.width, Math.ceil(Math.max(a.sx, b.sx, c.sx)));
+    maxy = Math.min(img.height, Math.ceil(Math.max(a.sy, b.sy, c.sy)));
+    sw = Math.max(1, maxx - minx);
+    sh = Math.max(1, maxy - miny);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(a.dx, a.dy);
+    ctx.lineTo(b.dx, b.dy);
+    ctx.lineTo(c.dx, c.dy);
+    ctx.closePath();
+    ctx.clip();
+    ctx.transform(m11, m12, m21, m22, dx, dy);
+    ctx.drawImage(img, minx, miny, sw, sh, minx, miny, sw, sh);
+    ctx.restore();
+  }
+
+  function expandTri(a, b, c, pad) {
+    var cx = (a.dx + b.dx + c.dx) / 3;
+    var cy = (a.dy + b.dy + c.dy) / 3;
+    function push(p) {
+      var vx = p.dx - cx;
+      var vy = p.dy - cy;
+      var len = Math.sqrt(vx * vx + vy * vy) || 1;
+      return { sx: p.sx, sy: p.sy, dx: p.dx + vx / len * pad, dy: p.dy + vy / len * pad };
+    }
+    return [push(a), push(b), push(c)];
+  }
+
+  function drawSkinnedMesh(ctx, img, x, y, w, h, mesh, motion) {
+    var local, world, pts, r, c, p, sk, tri, box, smooth;
+    if (!mesh) {
+      ctx.drawImage(img, x, y, w, h);
+      return;
+    }
+    box = mesh.box;
+    local = localPose(mesh.rig, motion);
+    world = worldBones(mesh.rig, local);
+    pts = [];
+    for (r = 0; r <= mesh.rows; r++) {
+      pts[r] = [];
+      for (c = 0; c <= mesh.cols; c++) {
+        p = mesh.pts[r][c];
+        sk = skinPoint(mesh.rig, world, p);
+        pts[r][c] = {
+          sx: p.sx,
+          sy: p.sy,
+          u: sk.u,
+          v: sk.v,
+          dx: x + ((box.x0 + sk.u * box.w) / img.width) * w,
+          dy: y + ((box.y0 + sk.v * box.h) / img.height) * h
+        };
+      }
+    }
+    if (mesh.rig.body === "human" || mesh.rig.body === "many") {
+      smooth = [];
+      for (r = Math.floor(mesh.rows * 0.74); r <= mesh.rows; r++) {
+        smooth[r] = [];
+        for (c = 0; c <= mesh.cols; c++) {
+          if (c === 0 || c === mesh.cols) {
+            smooth[r][c] = { u: pts[r][c].u, v: pts[r][c].v };
+          } else {
+            smooth[r][c] = {
+              u: pts[r][c].u * 0.5 + pts[r][c - 1].u * 0.25 + pts[r][c + 1].u * 0.25,
+              v: pts[r][c].v * 0.56 + pts[r - 1][c].v * 0.22 + pts[Math.min(mesh.rows, r + 1)][c].v * 0.22
+            };
+          }
+        }
+      }
+      for (r = Math.floor(mesh.rows * 0.74); r <= mesh.rows; r++) {
+        for (c = 0; c <= mesh.cols; c++) {
+          pts[r][c].u = smooth[r][c].u;
+          pts[r][c].v = smooth[r][c].v;
+          pts[r][c].dx = x + ((box.x0 + pts[r][c].u * box.w) / img.width) * w;
+          pts[r][c].dy = y + ((box.y0 + pts[r][c].v * box.h) / img.height) * h;
+        }
+      }
+    }
+    for (r = 0; r < mesh.rows; r++) {
+      for (c = 0; c < mesh.cols; c++) {
+        if (mesh.solid && !mesh.solid[r][c]) continue;
+        tri = expandTri(pts[r][c], pts[r][c + 1], pts[r + 1][c], r > mesh.rows * 0.78 ? 0.35 : 0.65);
+        drawTexTri(ctx, img, tri[0], tri[1], tri[2]);
+        tri = expandTri(pts[r][c + 1], pts[r + 1][c + 1], pts[r + 1][c], r > mesh.rows * 0.78 ? 0.35 : 0.65);
+        drawTexTri(ctx, img, tri[0], tri[1], tri[2]);
+      }
+    }
+  }
+
+  function fadeBand(v, a, b) {
+    var m;
+    if (v <= a || v >= b) return 0;
+    m = (a + b) * 0.5;
+    if (v < m) return smooth01((v - a) / Math.max(0.001, m - a));
+    return smooth01((b - v) / Math.max(0.001, b - m));
+  }
+
+  function fadeAbove(v, edge, fade) {
+    if (v <= edge - fade) return 1;
+    if (v >= edge + fade) return 0;
+    return 1 - smooth01((v - (edge - fade)) / Math.max(0.001, fade * 2));
+  }
+
+  function fadeBelow(v, edge, fade) {
+    return 1 - fadeAbove(v, edge, fade);
+  }
+
+  function warpIdle(u, v, bones) {
+    var amp, breath, headW, neckW, armBand, leftW, rightW, hipW, kneeW, footLock;
+    var chestW, bodyW, tailW, wingW, du, dv, cx;
+    if (!bones) return { u: u, v: v };
+    amp = bones.amp;
+    breath = bones.breath;
+    du = 0;
+    dv = 0;
+    cx = u - 0.5;
+    footLock = fadeBelow(v, 0.93, 0.06);
+    if (bones.body === "serpent") {
+      headW = fadeAbove(u, 0.28, 0.1);
+      tailW = fadeBelow(u, 0.72, 0.12);
+      bodyW = 1 - headW * 0.35;
+      du += bones.wave * 0.018 * bodyW * Math.sin(v * 8 + u * 6);
+      dv += bones.wave * 0.03 * bodyW * Math.sin(u * 7.2);
+      du += bones.look * 0.02 * headW * amp;
+      dv += bones.nod * 0.028 * headW * amp;
+      dv += bones.breath * 0.016 * bodyW;
+      du += bones.wave * 0.04 * tailW;
+      dv += bones.flap * 0.02 * tailW;
+      return { u: u + du, v: v + dv };
+    }
+    if (bones.body === "dragon") {
+      headW = fadeAbove(u, 0.3, 0.1);
+      tailW = fadeBelow(u, 0.74, 0.1);
+      wingW = fadeBand(v, 0.08, 0.48) * fadeBand(u, 0.38, 0.78);
+      dv += bones.breath * 0.018;
+      dv += bones.nod * 0.03 * headW * amp;
+      du += bones.look * 0.018 * headW * amp;
+      dv -= bones.flap * 0.045 * wingW * amp;
+      du += bones.wave * 0.035 * tailW;
+      dv += bones.wave * 0.02 * tailW;
+      dv += bones.leg * 0.012 * fadeBelow(v, 0.62, 0.08) * (1 - footLock);
+      return { u: u + du, v: v + dv * (1 - footLock * 0.85) };
+    }
+    if (bones.body === "beast") {
+      headW = fadeAbove(u, 0.34, 0.1) * fadeAbove(v, 0.55, 0.12);
+      tailW = fadeBelow(u, 0.78, 0.1);
+      dv += bones.breath * 0.02 * fadeBand(v, 0.28, 0.7);
+      dv += (bones.nod * 0.03 + bones.pant * 0.012) * headW * amp;
+      du += bones.look * 0.02 * headW * amp;
+      du += bones.wave * 0.04 * tailW;
+      dv += bones.wave * 0.018 * tailW;
+      dv += bones.leg * 0.016 * fadeBelow(v, 0.58, 0.08) * (u < 0.5 ? 1 : -0.6) * (1 - footLock);
+      du += bones.shift * 0.012 * fadeBelow(v, 0.7, 0.1) * (1 - footLock);
+      return { u: u + du, v: v + dv };
+    }
+    if (bones.body === "blob") {
+      du += cx * bones.breath * 0.04;
+      dv += bones.breath * 0.03 * (1 - footLock);
+      du += bones.wave * 0.02 * Math.sin(v * 9);
+      return { u: u + du, v: v + dv };
+    }
+    headW = fadeAbove(v, 0.24, 0.07);
+    neckW = fadeBand(v, 0.18, 0.32);
+    armBand = fadeBand(v, 0.26, 0.62);
+    leftW = fadeAbove(u, 0.34, 0.08) * armBand;
+    rightW = fadeBelow(u, 0.66, 0.08) * armBand;
+    hipW = fadeBelow(v, 0.5, 0.08) * (1 - footLock);
+    kneeW = fadeBand(v, 0.58, 0.9);
+    chestW = fadeBand(v, 0.26, 0.52);
+    bodyW = fadeBelow(v, 0.22, 0.08);
+    if (bones.body === "golem") {
+      dv += breath * 0.012 * chestW;
+      du += cx * breath * 0.01 * chestW;
+      du += bones.armL * 0.028 * leftW * amp;
+      dv += bones.armL * 0.02 * leftW * amp;
+      du += bones.armR * 0.028 * rightW * amp;
+      dv += bones.armR * 0.02 * rightW * amp;
+      du += bones.look * 0.012 * headW;
+      dv += bones.nod * 0.01 * headW;
+      du += bones.shift * 0.01 * hipW;
+      return { u: u + du, v: v + dv };
+    }
+    if (bones.body === "plant") {
+      du += bones.wave * 0.02 * bodyW * Math.sin(v * 6.5);
+      dv += breath * 0.012 * chestW;
+      du += bones.armL * 0.03 * leftW;
+      du += bones.armR * 0.03 * rightW;
+      du += bones.look * 0.016 * headW;
+      dv += bones.nod * 0.014 * headW;
+      du += bones.shift * 0.01 * hipW;
+      return { u: u + du, v: v + dv };
+    }
+    dv -= breath * 0.018 * chestW * amp;
+    du += cx * breath * 0.012 * chestW;
+    dv += bones.nod * 0.02 * headW * amp;
+    du += bones.look * 0.022 * headW * amp;
+    dv += bones.head * 0.012 * headW;
+    du += (u - 0.5) * bones.look * 0.02 * headW;
+    dv += neckW * breath * 0.006;
+    du += bones.armL * 0.034 * leftW * amp;
+    dv += bones.armL * 0.026 * leftW * amp;
+    du += bones.armR * 0.034 * rightW * amp;
+    dv += bones.armR * 0.026 * rightW * amp;
+    du += bones.shift * 0.02 * hipW * amp;
+    du += bones.leg * 0.016 * kneeW * (u < 0.5 ? 1 : -1) * (1 - footLock) * amp;
+    dv += Math.abs(bones.leg) * 0.01 * kneeW * (1 - footLock);
+    return { u: u + du, v: v + dv };
+  }
+
+  function spriteBox(img) {
+    var ctx, data, x, y, i, minX, minY, maxX, maxY;
+    if (img._idleBox) return img._idleBox;
+    if (!img.getContext && !(img.width && img.height)) {
+      img._idleBox = { x: 0, y: 0, w: 1, h: 1 };
+      return img._idleBox;
+    }
+    if (!img.getContext) {
+      img._idleBox = { x: 0.08, y: 0.04, w: 0.84, h: 0.92 };
+      return img._idleBox;
+    }
+    ctx = img.getContext("2d");
+    data = ctx.getImageData(0, 0, img.width, img.height).data;
+    minX = img.width;
+    minY = img.height;
+    maxX = 0;
+    maxY = 0;
+    for (y = 0; y < img.height; y += 2) {
+      for (x = 0; x < img.width; x += 2) {
+        i = (y * img.width + x) * 4;
+        if (data[i + 3] > 24) {
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX <= minX || maxY <= minY) img._idleBox = { x: 0, y: 0, w: 1, h: 1 };
+    else {
+      img._idleBox = {
+        x: minX / img.width,
+        y: minY / img.height,
+        w: (maxX - minX) / img.width,
+        h: (maxY - minY) / img.height
+      };
+    }
+    return img._idleBox;
+  }
+
+  function drawIdlePart(ctx, img, x, y, w, h, clip, pivot, rot, ox, oy) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(clip.x, clip.y, clip.w, clip.h);
+    ctx.clip();
+    ctx.translate(pivot.x + (ox || 0), pivot.y + (oy || 0));
+    if (rot) ctx.rotate(rot);
+    ctx.translate(-pivot.x, -pivot.y);
+    ctx.drawImage(img, x, y, w, h);
+    ctx.restore();
+  }
+
+  function drawIdleMesh(ctx, img, x, y, w, h, bones) {
+    var box, bx, by, bw, bh, amp, breath;
+    var headClip, torsoClip, legClip, armLClip, armRClip, bodyClip, tailClip, wingClip;
+    var neck, hip, foot, shoulderL, shoulderR, headP, tailP, wingP;
+    if (!bones) {
+      ctx.drawImage(img, x, y, w, h);
+      return;
+    }
+    box = spriteBox(img);
+    bx = x + box.x * w;
+    by = y + box.y * h;
+    bw = box.w * w;
+    bh = box.h * h;
+    amp = bones.amp;
+    breath = bones.breath;
+    if (bones.body === "serpent") {
+      headClip = { x: bx - 4, y: by - 4, w: bw * 0.34, h: bh + 8 };
+      bodyClip = { x: bx + bw * 0.26, y: by - 4, w: bw * 0.5, h: bh + 8 };
+      tailClip = { x: bx + bw * 0.68, y: by - 4, w: bw * 0.36, h: bh + 8 };
+      headP = { x: bx + bw * 0.28, y: by + bh * 0.42 };
+      tailP = { x: bx + bw * 0.7, y: by + bh * 0.55 };
+      drawIdlePart(ctx, img, x, y, w, h, bodyClip, { x: bx + bw * 0.5, y: by + bh * 0.5 }, bones.wave * 0.03, 0, breath * 2.2);
+      drawIdlePart(ctx, img, x, y, w, h, tailClip, tailP, bones.wave * 0.08 * amp, bones.wave * 3, bones.flap * 2);
+      drawIdlePart(ctx, img, x, y, w, h, headClip, headP, bones.nod * 0.07 * amp, bones.look * 2.4, bones.nod * 2.2);
+      return;
+    }
+    if (bones.body === "dragon") {
+      headClip = { x: bx - 4, y: by - 4, w: bw * 0.36, h: bh * 0.62 };
+      wingClip = { x: bx + bw * 0.34, y: by - 4, w: bw * 0.42, h: bh * 0.52 };
+      bodyClip = { x: bx + bw * 0.22, y: by + bh * 0.28, w: bw * 0.56, h: bh * 0.74 };
+      tailClip = { x: bx + bw * 0.68, y: by + bh * 0.28, w: bw * 0.36, h: bh * 0.7 };
+      headP = { x: bx + bw * 0.3, y: by + bh * 0.38 };
+      wingP = { x: bx + bw * 0.48, y: by + bh * 0.4 };
+      tailP = { x: bx + bw * 0.7, y: by + bh * 0.55 };
+      drawIdlePart(ctx, img, x, y, w, h, bodyClip, { x: bx + bw * 0.48, y: by + bh * 0.78 }, 0, bones.shift * 1.4, breath * 1.6);
+      drawIdlePart(ctx, img, x, y, w, h, wingClip, wingP, -bones.flap * 0.1 * amp, 0, -bones.flap * 3);
+      drawIdlePart(ctx, img, x, y, w, h, tailClip, tailP, bones.wave * 0.07 * amp, bones.wave * 2.4, 0);
+      drawIdlePart(ctx, img, x, y, w, h, headClip, headP, bones.nod * 0.06 * amp, bones.look * 2.2, bones.nod * 2);
+      return;
+    }
+    if (bones.body === "beast") {
+      headClip = { x: bx - 4, y: by - 4, w: bw * 0.4, h: bh * 0.62 };
+      bodyClip = { x: bx + bw * 0.22, y: by + bh * 0.18, w: bw * 0.62, h: bh * 0.58 };
+      legClip = { x: bx - 4, y: by + bh * 0.52, w: bw + 8, h: bh * 0.52 };
+      tailClip = { x: bx + bw * 0.7, y: by + bh * 0.18, w: bw * 0.34, h: bh * 0.5 };
+      headP = { x: bx + bw * 0.3, y: by + bh * 0.4 };
+      tailP = { x: bx + bw * 0.74, y: by + bh * 0.4 };
+      drawIdlePart(ctx, img, x, y, w, h, legClip, { x: bx + bw * 0.5, y: by + bh }, bones.leg * 0.025 * amp, bones.shift * 1.2, 0);
+      drawIdlePart(ctx, img, x, y, w, h, bodyClip, { x: bx + bw * 0.5, y: by + bh * 0.55 }, 0, 0, breath * 1.8 + bones.pant * 1.1);
+      drawIdlePart(ctx, img, x, y, w, h, tailClip, tailP, bones.wave * 0.1 * amp, bones.wave * 2, 0);
+      drawIdlePart(ctx, img, x, y, w, h, headClip, headP, (bones.nod * 0.05 + bones.pant * 0.02) * amp, bones.look * 2.4, bones.nod * 2.4);
+      return;
+    }
+    if (bones.body === "blob") {
+      drawIdlePart(ctx, img, x, y, w, h, { x: x - 4, y: y - 4, w: w + 8, h: h + 8 }, { x: x + w * 0.5, y: y + h }, 0, bones.wave * 1.6, breath * 2.4);
+      return;
+    }
+    headClip = { x: bx + bw * 0.3, y: by - 6, w: bw * 0.4, h: bh * 0.3 };
+    armLClip = { x: bx - 10, y: by + bh * 0.14, w: bw * 0.42, h: bh * 0.52 };
+    armRClip = { x: bx + bw * 0.56, y: by - 6, w: bw * 0.52, h: bh * 0.72 };
+    torsoClip = { x: bx + bw * 0.16, y: by + bh * 0.16, w: bw * 0.68, h: bh * 0.44 };
+    legClip = { x: bx - 8, y: by + bh * 0.48, w: bw + 16, h: bh * 0.56 };
+    neck = { x: bx + bw * 0.5, y: by + bh * 0.24 };
+    shoulderL = { x: bx + bw * 0.34, y: by + bh * 0.28 };
+    shoulderR = { x: bx + bw * 0.66, y: by + bh * 0.28 };
+    hip = { x: bx + bw * 0.5, y: by + bh * 0.54 };
+    foot = { x: bx + bw * 0.5, y: by + bh };
+    headP = neck;
+    drawIdlePart(ctx, img, x, y, w, h, legClip, foot, bones.leg * 0.012 * amp, bones.shift * 1.1 * amp, 0);
+    drawIdlePart(ctx, img, x, y, w, h, torsoClip, hip, bones.shift * 0.012 * amp, bones.shift * 0.8, -breath * 1.6 * amp);
+    drawIdlePart(ctx, img, x, y, w, h, headClip, headP, (bones.look * 0.03 + bones.nod * 0.012) * amp, bones.look * 1.1, bones.nod * 1.0 + bones.head * 0.6);
+    drawIdlePart(ctx, img, x, y, w, h, armLClip, shoulderL, bones.armL * 0.055 * amp, bones.armL * 1.1, bones.armL * 1.3);
+    drawIdlePart(ctx, img, x, y, w, h, armRClip, shoulderR, bones.armR * 0.05 * amp, bones.armR * 1.0, bones.armR * 1.2);
+  }
+
+  var idleScratch = null;
+
+  function heroComposite(img, w, h, id, load, overlay) {
+    var canvas, cctx, cw, ch;
+    if (!overlay) return img;
+    cw = img.width;
+    ch = img.height;
+    if (!idleScratch) idleScratch = document.createElement("canvas");
+    canvas = idleScratch;
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
+    cctx = canvas.getContext("2d");
+    cctx.setTransform(1, 0, 0, 1, 0, 0);
+    cctx.clearRect(0, 0, cw, ch);
+    cctx.drawImage(img, 0, 0, cw, ch);
+    cctx.save();
+    cctx.translate(cw / 2, ch);
+    cctx.scale(cw / w, ch / h);
+    drawHeroGear(cctx, id, w, h, load);
+    cctx.restore();
+    return canvas;
+  }
+
   function drawCutout(ctx, id, x, foot, unit, t, height, faceLeft, battle) {
     var load = heroLoadout(unit, id);
     var lookKey = dressedLookKey(id, load);
@@ -803,7 +2035,7 @@
     var down = unit && (unit.down || unit.dead);
     var h = height || 118;
     var pad = (footPad[key] || 0) * h;
-    var w, dx, dy, ghost, gx, ground, plant;
+    var w, dx, dy, ghost, gx, ground, plant, figure, box, body, grid, mesh, motion;
     var overlay = load.dressed && !lookKey;
     if (!img) return;
     w = h * (img.width / img.height);
@@ -811,6 +2043,12 @@
     plant = foot + (down ? 18 : 0);
     ground = plant + (p.y || 0);
     dy = ground - h + pad;
+    figure = heroComposite(img, w, h, id, load, overlay);
+    box = overlay ? overlayBox(figure, id, load) : figureBox(figure, key);
+    body = meshBody(key);
+    grid = meshGrid(h);
+    mesh = box ? buildMesh(figure, box, body, grid.cols, grid.rows, overlay) : null;
+    motion = figureMotion(unit, id, t, battle, body, box || { weaponSide: 1 });
     ctx.save();
     ctx.fillStyle = "rgba(26,23,20," + (p.y < -1 ? 0.18 : 0.42) + ")";
     ctx.beginPath();
@@ -825,8 +2063,7 @@
         ctx.translate(gx + w / 2, ground);
         if (faceLeft) ctx.scale(-p.scaleX, p.scaleY);
         else ctx.scale(p.scaleX, p.scaleY);
-        ctx.drawImage(img, -w / 2, -h + pad, w, h);
-        if (overlay) drawHeroGear(ctx, id, w, h, load);
+        ctx.drawImage(figure, -w / 2, -h + pad, w, h);
         ctx.restore();
       }
     }
@@ -837,8 +2074,7 @@
     ctx.translate(dx + w / 2, ground);
     ctx.rotate((faceLeft ? -1 : 1) * (p.rot + p.lean) + (down ? (faceLeft ? 0.35 : -0.35) : 0));
     ctx.scale(faceLeft ? -p.scaleX : p.scaleX, p.scaleY);
-    ctx.drawImage(img, -w / 2, -h + pad, w, h);
-    if (overlay) drawHeroGear(ctx, id, w, h, load);
+    drawSkinnedMesh(ctx, figure, -w / 2, -h + pad, w, h, mesh, motion);
     ctx.restore();
   }
 
@@ -974,17 +2210,8 @@
   }
 
   function marchPose(t, seed, down) {
-    var breath;
     if (down || reduced()) return { x: 0, y: 0, scaleX: 1, scaleY: 1, rot: 0, lean: 0 };
-    breath = idleBreath(t, 1.15, seed);
-    return {
-      x: 0,
-      y: 0,
-      scaleX: 1 - breath * 0.003,
-      scaleY: 1 + breath * 0.01,
-      rot: 0,
-      lean: 0
-    };
+    return { x: 0, y: 0, scaleX: 1, scaleY: 1, rot: 0, lean: 0 };
   }
 
   function drawRoadScreen(ctx, state, t) {
@@ -1352,20 +2579,20 @@
     if (id === "crow") {
       flap = Math.abs(Math.sin(t * 7.2 + seed));
       hover = holdPulse(t, 3.2, seed, 0.28);
-      return { x: 0, y: -3 - flap * 2, scaleX: 1 + flap * 0.04, scaleY: 1 - flap * 0.05, rot: hover * 0.03, lean: 0 };
+      return { x: 0, y: -3 - flap * 2, scaleX: 1, scaleY: 1, rot: hover * 0.03, lean: 0 };
     }
     if (id === "spider") {
       sniff = holdPulse(t, 2.8, seed, 0.2);
-      return { x: 0, y: 2, scaleX: 1 + sniff * 0.03, scaleY: 0.94 - sniff * 0.03, rot: sniff * 0.04, lean: 0 };
+      return { x: 0, y: 2, scaleX: 1, scaleY: 1, rot: sniff * 0.04, lean: 0 };
     }
     if (id === "strawman") {
       settle = holdPulse(t, 5.2, seed, 0.18);
-      return { x: 0, y: 0, scaleX: 1, scaleY: 1 - settle * 0.03, rot: settle * 0.04, lean: 0 };
+      return { x: 0, y: 0, scaleX: 1, scaleY: 1, rot: settle * 0.04, lean: 0 };
     }
     if (id === "sludge") {
       breath = idleBreath(t, 0.7, seed);
       settle = holdPulse(t, 4.6, seed, 0.3);
-      return { x: 0, y: settle * 2, scaleX: 1 + breath * 0.03, scaleY: 0.92 + breath * 0.04, rot: 0, lean: 0 };
+      return { x: 0, y: settle * 2, scaleX: 1, scaleY: 1, rot: 0, lean: 0 };
     }
     if (kind === "hound" || name === "Bellows-hound" || id === "bellows") {
       pant = Math.abs(Math.sin(t * (id === "bellows" || name === "Bellows-hound" ? 3.4 : 4.6) + seed));
@@ -1374,8 +2601,8 @@
       return {
         x: 0,
         y: 0,
-        scaleX: 1 + pant * 0.012 + bellows * 0.02,
-        scaleY: 1 + pant * 0.02 - sniff * 0.05,
+        scaleX: 1,
+        scaleY: 1,
         rot: sniff * 0.05,
         lean: sniff * 0.08
       };
@@ -1384,49 +2611,49 @@
       settle = holdPulse(t, kind === "thrall" ? 6.4 : 5.6, seed, 0.28);
       breath = idleBreath(t, kind === "thrall" ? 0.62 : 0.74, seed);
       shiver = kind === "thrall" ? Math.sin(t * 7.2 + seed) * 0.004 : 0;
-      return { x: 0, y: settle * 2, scaleX: 1, scaleY: 1 + breath * 0.01 - settle * 0.03, rot: shiver, lean: 0 };
+      return { x: 0, y: settle * 2, scaleX: 1, scaleY: 1, rot: shiver, lean: 0 };
     }
     if (kind === "golem" || name === "Iron-boar" || name === "Anvil sentinel" || id === "ironboar" || id === "boar") {
       settle = holdPulse(t, 6.8, seed, 0.24);
-      return { x: 0, y: settle * 3, scaleX: 1 + settle * 0.02, scaleY: 1 - settle * 0.045, rot: 0, lean: 0 };
+      return { x: 0, y: settle * 3, scaleX: 1, scaleY: 1, rot: 0, lean: 0 };
     }
     if (kind === "aetherion" || kind === "vorthak") {
       hover = Math.sin(t * 0.85 + seed);
       flap = holdPulse(t, 4.2, seed, 0.3);
-      return { x: 0, y: -8 + hover * 4 - flap * 3, scaleX: 1 + flap * 0.03, scaleY: 1 - flap * 0.02, rot: hover * 0.01, lean: 0 };
+      return { x: 0, y: -8 + hover * 4 - flap * 3, scaleX: 1, scaleY: 1, rot: hover * 0.01, lean: 0 };
     }
     if (kind === "stalker") {
       crouch = 0.55 + holdPulse(t, 3.8, seed, 0.26) * 0.45;
-      return { x: 0, y: crouch * 4, scaleX: 1 + crouch * 0.03, scaleY: 1 - crouch * 0.07, rot: 0, lean: 0.04 };
+      return { x: 0, y: crouch * 4, scaleX: 1, scaleY: 1, rot: 0, lean: 0.04 };
     }
     if (kind === "briar") {
       flap = holdPulse(t, 4.6, seed, 0.2);
       breath = idleBreath(t, 0.9, seed);
-      return { x: 0, y: 0, scaleX: 1 + flap * 0.025, scaleY: 1 + breath * 0.012, rot: flap * 0.02, lean: 0 };
+      return { x: 0, y: 0, scaleX: 1, scaleY: 1, rot: flap * 0.02, lean: 0 };
     }
     if (kind === "noctheris") {
       breath = idleBreath(t, 0.7, seed);
       settle = holdPulse(t, 5.4, seed, 0.26);
-      return { x: 0, y: -2 + breath * 1.5, scaleX: 1 + settle * 0.02, scaleY: 1 + breath * 0.012, rot: 0, lean: 0 };
+      return { x: 0, y: -2 + breath * 1.5, scaleX: 1, scaleY: 1, rot: 0, lean: 0 };
     }
     if ((entry && entry.boss) || kind === "kael" || kind === "seraphiel" || kind === "durgan" || kind === "roak" || kind === "reaver") {
       breath = idleBreath(t, 0.92, seed);
       settle = holdPulse(t, 5.8, seed, 0.22);
-      return { x: 0, y: settle * 1.5, scaleX: 1 - breath * 0.006, scaleY: 1 + breath * 0.014 - settle * 0.02, rot: 0, lean: settle * 0.03 };
+      return { x: 0, y: settle * 1.5, scaleX: 1, scaleY: 1, rot: 0, lean: settle * 0.03 };
     }
     if (kind === "bladesinger") {
       breath = idleBreath(t, 1.45, seed);
       settle = holdPulse(t, 3.4, seed, 0.18);
-      return { x: 0, y: 0, scaleX: 1, scaleY: 1 + breath * 0.016, rot: settle * 0.02, lean: settle * 0.04 };
+      return { x: 0, y: 0, scaleX: 1, scaleY: 1, rot: settle * 0.02, lean: settle * 0.04 };
     }
     if (kind === "thorn") {
       breath = idleBreath(t, 1.05, seed);
       settle = holdPulse(t, 4.8, seed, 0.24);
-      return { x: 0, y: 0, scaleX: 1 + settle * 0.015, scaleY: 1 + breath * 0.012, rot: 0, lean: 0 };
+      return { x: 0, y: 0, scaleX: 1, scaleY: 1, rot: 0, lean: 0 };
     }
     breath = idleBreath(t, 1.18, seed);
     settle = holdPulse(t, 4.4, seed, 0.2);
-    return { x: 0, y: 0, scaleX: 1 - breath * 0.005, scaleY: 1 + breath * 0.014 - settle * 0.02, rot: 0, lean: settle * 0.025 };
+    return { x: 0, y: 0, scaleX: 1, scaleY: 1, rot: 0, lean: settle * 0.025 };
   }
 
   var beastThumbs = {};
@@ -1477,6 +2704,81 @@
   Roak.followerThumb = function () {
     return followerThumb;
   };
+
+  var itemIcons = {};
+
+  function itemArtKey(kind, id) {
+    if (kind === "gear") return gearKey(id);
+    if (kind === "salves") return "iSalves";
+    if (kind === "bandages") return "iBandages";
+    if (kind === "relic" && id) return "i" + id.charAt(0).toUpperCase() + id.slice(1);
+    return null;
+  }
+
+  function paintItemIcon(kind, id) {
+    var key = itemArtKey(kind, id);
+    var img = keyed[key] || images[key];
+    var canvas = document.createElement("canvas");
+    var ctx, scale, dw, dh;
+    canvas.width = 72;
+    canvas.height = 72;
+    ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#2a221c";
+    ctx.fillRect(0, 0, 72, 72);
+    if (img) {
+      scale = Math.min(60 / img.width, 60 / img.height);
+      dw = img.width * scale;
+      dh = img.height * scale;
+      ctx.drawImage(img, (72 - dw) / 2, (72 - dh) / 2, dw, dh);
+    }
+    return canvas.toDataURL("image/png");
+  }
+
+  function makeItemIcons() {
+    var i, piece, relic;
+    if (!Roak.gear) return;
+    for (i = 0; i < Roak.gear.length; i++) {
+      piece = Roak.gear[i];
+      itemIcons["gear:" + piece.id] = paintItemIcon("gear", piece.id);
+    }
+    itemIcons.salves = paintItemIcon("salves");
+    itemIcons.bandages = paintItemIcon("bandages");
+    if (!Roak.relics) return;
+    for (i = 0; i < Roak.relics.length; i++) {
+      relic = Roak.relics[i];
+      itemIcons["relic:" + relic.id] = paintItemIcon("relic", relic.id);
+    }
+  }
+
+  Roak.itemIcon = function (entry) {
+    if (!entry) return "";
+    if (entry.kind === "gear") return itemIcons["gear:" + entry.id] || paintItemIcon("gear", entry.id);
+    if (entry.kind === "relic") return itemIcons["relic:" + entry.id] || paintItemIcon("relic", entry.id);
+    return itemIcons[entry.kind] || paintItemIcon(entry.kind);
+  };
+
+  function drawCompany(ctx, state, t) {
+    var unit = Roak.unitDef(state, state.selectedUnit) || Roak.heroes[3] || Roak.heroes[0];
+    var lookId, fake;
+    ctx.fillStyle = "#161310";
+    ctx.fillRect(0, 0, Roak.W, Roak.H);
+    ctx.fillStyle = "#241f1b";
+    ctx.fillRect(24, 22, 912, 496);
+    ctx.strokeStyle = "rgba(201,168,76,0.5)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(24, 22, 912, 496);
+    ctx.fillStyle = "#d8cfba";
+    ctx.fillRect(292, 86, 280, 392);
+    ctx.strokeStyle = "rgba(46,42,38,0.35)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(292, 86, 280, 392);
+    if (!unit) return;
+    lookId = unit.follower ? unit.pool : unit.id;
+    fake = dressedHero(state, unit.id, false);
+    fake.kind = lookId;
+    fake.id = unit.id;
+    drawCutout(ctx, lookId, 432, 412, fake, t, unit.follower ? 270 : 292, false, null);
+  }
 
   function bestiaryScene(entry, met) {
     if (!entry || !met) return images.roadEast || images.road || images.battle;
@@ -1557,6 +2859,7 @@
     else if (state.screen === "road" || state.screen === "prepare") drawRoadScreen(ctx, state, t);
     else if (state.screen === "battle" || state.screen === "result") drawBattle(ctx, state, t);
     else if (state.screen === "bestiary") drawBestiary(ctx, state, t);
+    else if (state.screen === "character" || state.screen === "bags") drawCompany(ctx, state, t);
     else drawHome(ctx, state, t);
   };
 
